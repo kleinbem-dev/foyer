@@ -35,8 +35,8 @@ export function parseAttentionFeed(raw: unknown): AttentionItem[] {
 		const obj = entry as Record<string, unknown>;
 		const title = text(obj.title, 200);
 		if (!title) continue;
-		const url = text(obj.url, 2000);
-		const safeUrl = url && isSafePortalUrl(url) ? url : undefined;
+		const rawUrl = typeof obj.url === 'string' ? obj.url.trim() : '';
+		const safeUrl = rawUrl && rawUrl.length <= 2000 && isSafePortalUrl(rawUrl) ? rawUrl : undefined;
 		const id = `feed:${text(obj.id, 200) ?? safeUrl ?? title}`;
 		if (seen.has(id)) continue;
 		seen.add(id);

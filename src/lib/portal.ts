@@ -292,7 +292,7 @@ export function describeWeatherCode(code: number): { icon: string; condition: st
 	if (code === 3) return { icon: '☁️', condition: 'Overcast' };
 	if (code >= 45 && code <= 48) return { icon: '🌫️', condition: 'Foggy' };
 	if (code >= 51 && code <= 67) return { icon: '🌧️', condition: 'Rain' };
-	if (code >= 71 && code <= 77) return { icon: '🌨️', condition: 'Snow' };
+	if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { icon: '🌨️', condition: 'Snow' };
 	if (code >= 80 && code <= 82) return { icon: '🌦️', condition: 'Showers' };
 	if (code >= 95) return { icon: '⛈️', condition: 'Thunderstorm' };
 	return { icon: '⛅', condition: 'Fair' };

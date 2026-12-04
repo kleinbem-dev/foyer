@@ -9,6 +9,8 @@
 
 	$effect(() => {
 		const target = config;
+		weather = null;
+		loading = true;
 		const controller = new AbortController();
 		let inFlight = false;
 
@@ -17,10 +19,11 @@
 			inFlight = true;
 			try {
 				const next = await fetchWeather(target, controller.signal);
+				if (controller.signal.aborted) return;
 				if (next) weather = next;
 			} finally {
 				inFlight = false;
-				loading = false;
+				if (!controller.signal.aborted) loading = false;
 			}
 		}
 

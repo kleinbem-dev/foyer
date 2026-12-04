@@ -157,11 +157,13 @@
 			{#if health === 'down' && detail?.reason}
 				<p class="mt-1.5 text-[11px] font-mono text-status-danger line-clamp-2" title={detail.reason}>{detail.reason}</p>
 			{/if}
-			{#if history.length > 0}
+			{#if history.length > 0 || (detail?.responseMs !== undefined && health === 'healthy')}
 				<div class="mt-2.5 flex items-center justify-between gap-2">
-					{@render historyBar('flex')}
+					{#if history.length > 0}
+						{@render historyBar('flex')}
+					{/if}
 					{#if detail?.responseMs !== undefined && health === 'healthy'}
-						<span class="text-[10px] font-mono text-muted tabular-nums">{formatResponseTime(detail.responseMs)}</span>
+						<span class="text-[10px] font-mono text-muted tabular-nums ml-auto">{formatResponseTime(detail.responseMs)}</span>
 					{/if}
 				</div>
 			{/if}

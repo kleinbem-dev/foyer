@@ -120,7 +120,7 @@ export async function fetchGatusSnapshot(
 				}
 			}
 			for (const alias of [ep.name.toLowerCase().replace(/[^a-z0-9]/g, ''), ep.name.toLowerCase()]) {
-				if (!alias || alias in statuses) continue;
+				if (!alias || Object.hasOwn(statuses, alias)) continue;
 				statuses[alias] = detail.status;
 				details[alias] = detail;
 			}

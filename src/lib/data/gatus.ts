@@ -113,12 +113,16 @@ export async function fetchGatusSnapshot(
 			if (!ep || typeof ep.name !== 'string') continue;
 			const detail = describeEndpoint(ep.name, ep.results);
 
-			const keys = [ep.name.toLowerCase().replace(/[^a-z0-9]/g, ''), ep.name.toLowerCase()];
-			if (typeof ep.key === 'string' && ep.key) keys.push(ep.key, ep.key.toLowerCase());
-			for (const key of keys) {
-				if (!key) continue;
-				statuses[key] = detail.status;
-				details[key] = detail;
+			if (typeof ep.key === 'string' && ep.key) {
+				for (const key of [ep.key, ep.key.toLowerCase()]) {
+					statuses[key] = detail.status;
+					details[key] = detail;
+				}
+			}
+			for (const alias of [ep.name.toLowerCase().replace(/[^a-z0-9]/g, ''), ep.name.toLowerCase()]) {
+				if (!alias || alias in statuses) continue;
+				statuses[alias] = detail.status;
+				details[alias] = detail;
 			}
 		}
 

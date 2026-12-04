@@ -118,10 +118,11 @@
 
 	$effect(() => {
 		const url = gatusUrl;
+		healthMap = {};
+		healthDetails = {};
+		healthUpdatedAt = null;
+		healthStale = false;
 		if (!url) {
-			healthMap = {};
-			healthDetails = {};
-			healthStale = false;
 			return;
 		}
 		return startPolling(
@@ -143,8 +144,8 @@
 
 	$effect(() => {
 		const url = attentionUrl;
+		feedItems = [];
 		if (!url) {
-			feedItems = [];
 			return;
 		}
 		return startPolling(

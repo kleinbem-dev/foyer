@@ -183,6 +183,8 @@ On NixOS, the flake's `nixosModules.default` does that with Caddy:
     gatusUrl = "http://127.0.0.1:8080"; # proxied on the same origin: Gatus sends no CORS headers
     feedDir = "/run/foyer-feed"; # served under /feed/
   };
+
+  services.caddy.openFirewall = true; # the module leaves the firewall alone
 }
 ```
 

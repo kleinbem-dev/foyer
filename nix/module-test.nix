@@ -39,7 +39,8 @@ pkgs.testers.runNixOSTest {
             }
           ];
         };
-        feedDir = "/run/foyer-feed";
+        # A space: the Caddyfile must quote it.
+        feedDir = "/run/foyer feed";
         gatusUrl = "http://127.0.0.1:8000";
       };
 
@@ -50,8 +51,8 @@ pkgs.testers.runNixOSTest {
 
       # What a generator would rewrite.
       systemd.tmpfiles.rules = [
-        "d /run/foyer-feed 0755 root root -"
-        "f /run/foyer-feed/attention.json 0644 root root - {\"items\":[{\"title\":\"first\"}]}"
+        "d \"/run/foyer feed\" 0755 root root -"
+        "f \"/run/foyer feed/attention.json\" 0644 root root - {\"items\":[{\"title\":\"first\"}]}"
       ];
     };
 
@@ -62,10 +63,10 @@ pkgs.testers.runNixOSTest {
       services.foyer = {
         enable = true;
         inherit package;
-        configFile = "/etc/foyer/site.json";
+        configFile = "/etc/foyer/my site.json";
       };
 
-      environment.etc."foyer/site.json".text = builtins.toJSON { title = "From a file"; };
+      environment.etc."foyer/my site.json".text = builtins.toJSON { title = "From a file"; };
     };
   };
 
@@ -104,8 +105,8 @@ pkgs.testers.runNixOSTest {
         feed = f"curl -sf {url}/feed/attention.json | {jq} "
         machine.succeed(feed + "'.items[0].title == \"first\"'")
         machine.succeed(
-            "echo '{\"items\":[{\"title\":\"second\"}]}' > /run/foyer-feed/new"
-            " && mv /run/foyer-feed/new /run/foyer-feed/attention.json"
+            "echo '{\"items\":[{\"title\":\"second\"}]}' > '/run/foyer feed/new'"
+            " && mv '/run/foyer feed/new' '/run/foyer feed/attention.json'"
         )
         machine.succeed(feed + "'.items[0].title == \"second\"'")
         machine.fail(f"curl -sf {url}/feed/missing.json")

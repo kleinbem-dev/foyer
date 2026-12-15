@@ -26,6 +26,9 @@ let
       '';
 
   configFile = if cfg.settings != null then "${settingsDir}/config.json" else cfg.configFile;
+
+  # One Caddyfile token, whatever the path contains (a space would split it).
+  token = path: ''"${lib.escape [ "\\" ''"'' ] (toString path)}"'';
 in
 {
   options.services.foyer = {
@@ -126,15 +129,15 @@ in
       ''
       + lib.optionalString (configFile != null) ''
         handle /config.json {
-          root * ${dirOf configFile}
-          rewrite * /${baseNameOf configFile}
+          root * ${token (dirOf configFile)}
+          rewrite * ${token "/${baseNameOf configFile}"}
           header Cache-Control no-cache
           file_server
         }
       ''
       + lib.optionalString (cfg.feedDir != null) ''
         handle_path /feed/* {
-          root * ${cfg.feedDir}
+          root * ${token cfg.feedDir}
           header Cache-Control no-cache
           file_server
         }

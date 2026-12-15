@@ -9,6 +9,8 @@
     { self, nixpkgs }:
     let
       inherit (nixpkgs) lib;
+      # No x86_64-darwin: nixpkgs dropped the platform in 26.11
+      # (https://nixos.org/manual/nixpkgs/unstable/release-notes#x86_64-darwin-26.11).
       systems = [
         "x86_64-linux"
         "aarch64-linux"

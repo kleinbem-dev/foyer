@@ -42,6 +42,19 @@ let
   '';
   api = pkgs.runCommand "fake-github-api" { } ''
     mkdir -p $out/search $out/repos/example/core/commits/HEAD $out/repos/example/presets/commits/HEAD
+    # Two names that are the same once "/" becomes "-", both ending in ".json".
+    for repo in ex-a/b.json ex/a-b.json; do
+      mkdir -p $out/repos/$repo/commits/HEAD
+      echo ${
+        pkgs.lib.escapeShellArg (checkRuns [
+          {
+            name = "Build";
+            conclusion = "failure";
+            completed_at = "2026-11-16T09:00:00Z";
+          }
+        ])
+      } > $out/repos/$repo/commits/HEAD/check-runs
+    done
     echo ${pkgs.lib.escapeShellArg (builtins.toJSON { items = [ pr ]; })} > $out/search/issues
     echo ${
       pkgs.lib.escapeShellArg (checkRuns [
@@ -80,6 +93,8 @@ pkgs.testers.runNixOSTest {
       watchRepos = [
         "example/core"
         "example/presets"
+        "ex-a/b.json"
+        "ex/a-b.json"
       ];
     };
 
@@ -113,13 +128,18 @@ pkgs.testers.runNixOSTest {
             f"{jq} '[.items[] | select(.source == \"example/lab#42\") | .title] | sort == [\"Approved: fix the flux capacitor\", \"Changes requested: fix the flux capacitor\", \"Checks failing: fix the flux capacitor\", \"Review requested: fix the flux capacitor\"]' {feed}"
         )
         machine.succeed(
-            f"{jq} '[.items[] | select(.source == \"CI\")] == [{{id: \"checks:example/core\", title: \"example/core: 1 failing on the default branch\", url: \"https://github.com/example/core/actions\", detail: \"Build\", source: \"CI\", severity: \"critical\", updatedAt: \"2026-11-16T11:00:00Z\"}}]' {feed}"
+            f"{jq} '[.items[] | select(.id == \"checks:example/core\")] == [{{id: \"checks:example/core\", title: \"example/core: 1 failing on the default branch\", url: \"https://github.com/example/core/actions\", detail: \"Build\", source: \"CI\", severity: \"critical\", updatedAt: \"2026-11-16T11:00:00Z\"}}]' {feed}"
         )
-        machine.succeed(f"{jq} '(.items | length) == 5 and (.updatedAt | type) == \"string\"' {feed}")
+        machine.succeed(f"{jq} '(.items | length) == 7 and (.updatedAt | type) == \"string\"' {feed}")
+
+    with subtest("repos whose names collide as file names each keep their item"):
+        machine.succeed(
+            f"{jq} '[.items[] | select(.source == \"CI\") | .id] | sort == [\"checks:ex-a/b.json\", \"checks:ex/a-b.json\", \"checks:example/core\"]' {feed}"
+        )
 
     with subtest("items are ordered most severe first"):
         machine.succeed(
-            f"{jq} '[.items[].severity] == [\"critical\", \"warning\", \"warning\", \"info\", \"info\"]' {feed}"
+            f"{jq} '[.items[].severity] == [\"critical\", \"critical\", \"critical\", \"warning\", \"warning\", \"info\", \"info\"]' {feed}"
         )
 
     with subtest("a failed check on a later page of check runs is found"):
@@ -136,7 +156,7 @@ pkgs.testers.runNixOSTest {
         machine.succeed(
             f"{jq} '[.items[] | select(.id == \"checks:example/presets\") | .detail] == [\"late\"]' {feed}"
         )
-        machine.succeed(f"{jq} '.items[0].id == \"checks:example/presets\" and (.items | length) == 6' {feed}")
+        machine.succeed(f"{jq} '.items[0].id == \"checks:example/presets\" and (.items | length) == 8' {feed}")
 
     with subtest("incomplete search results keep the previous feed"):
         before = machine.succeed(f"sha256sum {feed}")

@@ -3,6 +3,7 @@ import { afterEach, describe, it } from 'node:test';
 import {
 	buildServiceAttention,
 	fetchAttentionFeed,
+	isFeedOverdue,
 	parseAttentionFeed,
 	parseAttentionFeedTime,
 	sortAttention
@@ -96,6 +97,16 @@ describe('the time a feed was written', () => {
 		globalThis.fetch = (async () =>
 			Response.json({ updatedAt: '2026-11-16T10:00:00Z', items: [{ title: 'One' }] })) as typeof fetch;
 		assert.equal((await fetchAttentionFeed('/attention.json'))?.updatedAt, '2026-11-16T10:00:00Z');
+	});
+});
+
+describe('isFeedOverdue', () => {
+	it('is true only for a dated feed older than the configured age', () => {
+		const now = new Date('2026-11-16T12:00:00Z');
+		assert.equal(isFeedOverdue('2026-11-16T10:59:00Z', 60, now), true);
+		assert.equal(isFeedOverdue('2026-11-16T11:01:00Z', 60, now), false);
+		assert.equal(isFeedOverdue('2026-11-16T10:00:00Z', undefined, now), false);
+		assert.equal(isFeedOverdue(undefined, 60, now), false);
 	});
 });
 

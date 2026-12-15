@@ -61,6 +61,12 @@ export function parseAttentionFeedTime(raw: unknown): string | undefined {
 	return updatedAt && Number.isFinite(Date.parse(updatedAt)) ? updatedAt : undefined;
 }
 
+/** Whether a feed written at `updatedAt` is older than its generator's interval allows. */
+export function isFeedOverdue(updatedAt: string | undefined, maxAgeMinutes: number | undefined, now: Date): boolean {
+	if (!updatedAt || !maxAgeMinutes) return false;
+	return now.getTime() - Date.parse(updatedAt) > maxAgeMinutes * 60_000;
+}
+
 /** Returns null when the feed is unreachable or not JSON, so callers can keep the last known items. */
 export async function fetchAttentionFeed(url: string, signal?: AbortSignal): Promise<AttentionFeed | null> {
 	try {

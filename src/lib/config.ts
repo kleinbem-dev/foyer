@@ -139,7 +139,7 @@ const LINK_KEYS = ['id', 'name', 'url', 'icon'];
 const CONFIG_KEYS = [
 	'title', 'badge', 'subtitle', 'welcomeTitle', 'welcomeSubtitle', 'hosts', 'services', 'categoryOrder',
 	'categoryIcons', 'gatusUrl', 'weather', 'searchUrlTemplate', 'footerLinks', 'links', 'attentionUrl',
-	'typeToSearch'
+	'attentionMaxAgeMinutes', 'typeToSearch'
 ];
 
 function parseHosts(obj: Entry, report: Report): HostInfo[] {
@@ -304,6 +304,9 @@ export function parsePortalConfig(raw: unknown, problems?: string[]): PortalConf
 	const searchValid = !!searchCandidate && isValidHttpUrl(searchCandidate.replace('%s', 'test'));
 	if (searchCandidate && !searchValid) report('searchUrlTemplate', 'expected an http(s) URL with %s for the query');
 	const categoryOrder = stringList(raw, 'categoryOrder', '', report) ?? [];
+	const maxAge = raw.attentionMaxAgeMinutes ?? undefined;
+	const maxAgeValid = typeof maxAge === 'number' && Number.isFinite(maxAge) && maxAge > 0;
+	if (maxAge !== undefined && !maxAgeValid) report('attentionMaxAgeMinutes', 'expected a number above 0');
 	const typeToSearch = raw.typeToSearch ?? undefined;
 	if (typeToSearch !== undefined && typeof typeToSearch !== 'boolean') report('typeToSearch', 'expected true or false');
 
@@ -323,6 +326,7 @@ export function parsePortalConfig(raw: unknown, problems?: string[]): PortalConf
 		footerLinks: parseFooterLinks(raw, report) ?? DEFAULT_CONFIG.footerLinks,
 		links: parseLinks(raw, report),
 		attentionUrl: topUrl('attentionUrl'),
+		attentionMaxAgeMinutes: maxAgeValid ? maxAge : undefined,
 		typeToSearch: typeToSearch === true
 	};
 }

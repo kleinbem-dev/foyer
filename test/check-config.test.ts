@@ -28,6 +28,7 @@ describe('parsePortalConfig problems', () => {
 		const raw = JSON.parse(example[1]);
 		assert.deepEqual(problemsOf(raw), []);
 		assert.equal(parsePortalConfig(raw).services.length, raw.services.length);
+		assert.equal(parsePortalConfig(raw).attentionMaxAgeMinutes, 60);
 	});
 
 	it('names every dropped entry, bad value and unknown key by its path', () => {
@@ -39,6 +40,7 @@ describe('parsePortalConfig problems', () => {
 				searchUrlTemplate: 'ftp://search.example.test/%s',
 				categoryOrder: 'Infrastructure',
 				typeToSearch: 'yes',
+				attentionMaxAgeMinutes: 0,
 				hosts: [{ id: 'core' }, { id: 'core' }, { name: 'nameless' }],
 				services: [
 					{ id: 'a', name: 'A', url: 'javascript:alert(1)' },
@@ -52,6 +54,7 @@ describe('parsePortalConfig problems', () => {
 				links: [{ name: 'Docs', url: '/docs' }, { name: 'Docs again', url: '/docs' }]
 			}),
 			[
+				'attentionMaxAgeMinutes: expected a number above 0',
 				'attentionUrl: expected an http(s) URL or a /path',
 				'categoryOrder: expected an array of strings',
 				'footerLinks[0].url: is required',
@@ -121,6 +124,7 @@ describe('foyer-check-config', () => {
 			assert.equal(run(broken, bad).status, 2);
 			assert.equal(run(join(dir, 'missing.json')).status, 2);
 			assert.equal(run().status, 2);
+			assert.equal(run('--help').status, 0);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}

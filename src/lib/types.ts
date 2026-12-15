@@ -109,6 +109,8 @@ export interface PortalConfig {
 	links?: PinnedLink[];
 	/** JSON feed of items that need attention, shown above the services. */
 	attentionUrl?: string;
+	/** Warn when the feed's `updatedAt` is older than this: its generator has stopped. */
+	attentionMaxAgeMinutes?: number;
 	/** Open the search palette when a letter or digit is typed anywhere on the page. */
 	typeToSearch?: boolean;
 }

@@ -95,6 +95,32 @@ Serve a `/config.json` file at the web root alongside Foyer's static assets (an 
 
 Only `title` is required. `severity` is `critical`, `warning` or `info` (the default). A bare array of items works too; at most 50 items are shown.
 
+### GitHub attention feed
+
+`foyer-attention-github` writes such a feed from public GitHub data, without a token: the open pull requests of one user that have failing checks, requested changes or an approval, those waiting for that user's review, and one critical item per watched repository whose default branch has a failing check. A failed request keeps the previous feed.
+
+```bash
+FEED_DIR=/srv/foyer/feed GITHUB_USER=octocat WATCH_REPOS="octocat/hello-world" \
+  nix run github:kleinbem-dev/foyer#foyer-attention-github
+```
+
+On NixOS, the flake's `nixosModules.attention-github` runs it on a timer as a sandboxed unit:
+
+```nix
+{
+  imports = [ foyer.nixosModules.attention-github ];
+
+  services.foyer.attention.github = {
+    enable = true;
+    user = "octocat";
+    watchRepos = [ "octocat/hello-world" ];
+    # feedDir = "/run/foyer-feed"; interval = "10min";
+  };
+}
+```
+
+Serve `feedDir` next to Foyer and set `attentionUrl` to its `attention.json`.
+
 ## Development
 
 ```bash

@@ -20,7 +20,10 @@
     {
       overlays.default = final: _: {
         foyer = final.callPackage ./nix/package.nix { };
+        foyer-attention-github = final.callPackage ./nix/attention-github/package.nix { };
       };
+
+      nixosModules.attention-github = ./nix/attention-github/module.nix;
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt);
 
@@ -32,6 +35,7 @@
         {
           inherit foyer;
           default = foyer;
+          foyer-attention-github = pkgs.callPackage ./nix/attention-github/package.nix { };
         }
       );
 
@@ -43,6 +47,13 @@
         {
           default = foyer;
           smoke = foyer.tests.smoke;
+        }
+        # NixOS VM test.
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          attention-github = import ./nix/attention-github/test.nix {
+            inherit pkgs;
+            module = self.nixosModules.attention-github;
+          };
         }
       );
 

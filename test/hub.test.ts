@@ -256,4 +256,11 @@ describe('AttentionPanel', () => {
 		assert.doesNotMatch(body, /<a /);
 		assert.doesNotMatch(body, /Show \d+ more/);
 	});
+
+	it('tells how old the feed is when the feed says so', () => {
+		const written = new Date(Date.now() - 3 * 3_600_000).toISOString();
+		const { body } = render(AttentionPanel, { props: { items: [item(1)], feedUpdatedAt: written } });
+		assert.match(body, new RegExp(`feed updated <time datetime="${written}">3 h ago</time>`));
+		assert.doesNotMatch(render(AttentionPanel, { props: { items: [item(1)] } }).body, /feed updated/);
+	});
 });

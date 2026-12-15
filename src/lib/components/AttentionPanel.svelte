@@ -4,10 +4,18 @@
 
 	const COLLAPSED_COUNT = 5;
 
-	let { items }: { items: AttentionItem[] } = $props();
+	let {
+		items,
+		feedUpdatedAt
+	}: {
+		items: AttentionItem[];
+		/** When the attention feed was written: an old time tells that its generator stopped. */
+		feedUpdatedAt?: string;
+	} = $props();
 
 	let expanded = $state(false);
 	let visible = $derived(expanded ? items : items.slice(0, COLLAPSED_COUNT));
+	let feedAge = $derived(formatRelativeTime(feedUpdatedAt));
 	let worst = $derived<AttentionSeverity>(
 		items.some((i) => i.severity === 'critical') ? 'critical'
 		: items.some((i) => i.severity === 'warning') ? 'warning'
@@ -26,6 +34,11 @@
 		<div class="flex items-center gap-2 mb-2 px-1">
 			<h2 class="text-xs font-semibold {SEVERITY[worst].text}">Needs attention</h2>
 			<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-high text-muted">{items.length}</span>
+			{#if feedAge}
+				<span class="ml-auto text-[10px] font-mono text-muted">
+					feed updated <time datetime={feedUpdatedAt}>{feedAge}</time>
+				</span>
+			{/if}
 		</div>
 
 		<ul class="space-y-1">

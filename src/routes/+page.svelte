@@ -30,6 +30,8 @@
 	let healthMap = $state.raw<Record<string, HealthStatus>>({});
 	let healthDetails = $state.raw<Record<string, EndpointDetail>>({});
 	let feedItems = $state.raw<AttentionItem[]>([]);
+	let feedUpdatedAt = $state<string | undefined>(undefined);
+	let feedStale = $state(false);
 	let healthUpdatedAt = $state<Date | null>(null);
 	let healthStale = $state(false);
 
@@ -94,8 +96,10 @@
 		}
 
 		const controller = new AbortController();
-		loadPortalConfig('./config.json', controller.signal).then(({ config: loaded, warning, raw }) => {
+		loadPortalConfig('./config.json', controller.signal).then(({ config: loaded, warning, raw, problems }) => {
 			if (controller.signal.aborted) return;
+			// For whoever writes the file; `foyer-check-config` reports the same before a deploy.
+			if (problems?.length) console.warn(`Foyer ignored parts of /config.json:\n${problems.join('\n')}`);
 			if (warning && cached) {
 				// Keep what the last visit showed rather than fall back to an empty page.
 				configWarning = `${warning.replace(/; using default configuration\.$/, '')}; showing the last loaded configuration.`;
@@ -145,14 +149,22 @@
 	$effect(() => {
 		const url = attentionUrl;
 		feedItems = [];
+		feedUpdatedAt = undefined;
+		feedStale = false;
 		if (!url) {
 			return;
 		}
 		return startPolling(
 			(signal) => fetchAttentionFeed(url, signal),
 			(next) => {
-				// An unreachable feed keeps the last items.
-				if (next) feedItems = next;
+				// An unreachable feed keeps the last items, marked stale.
+				if (next) {
+					feedItems = next.items;
+					feedUpdatedAt = next.updatedAt;
+					feedStale = false;
+				} else {
+					feedStale = true;
+				}
 			},
 			5 * 60_000
 		);
@@ -188,6 +200,11 @@
 							: ' · no health data yet'}
 					</p>
 				{/if}
+				{#if feedStale}
+					<p class="text-[11px] text-status-warning mt-1 font-mono" role="status">
+						Attention feed unreachable{feedItems.length > 0 ? ' · showing its last items' : ''}
+					</p>
+				{/if}
 			</div>
 
 			{#if config.services.length > 0}
@@ -209,7 +226,7 @@
 			{/if}
 		</div>
 
-		<AttentionPanel items={attentionItems} />
+		<AttentionPanel items={attentionItems} {feedUpdatedAt} />
 		<HostBar hosts={config.hosts} counts={metrics.hostCounts} health={metrics.hostHealth} bind:selectedHost />
 		<BookmarksSection bind:bookmarks links={config.links} />
 

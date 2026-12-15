@@ -73,12 +73,25 @@ Serve a `/config.json` file at the web root alongside Foyer's static assets (an 
 }
 ```
 
+### Checking a config
+
+Foyer never fails on a bad `/config.json`: it drops what it cannot use, falls back to defaults, and lists each case in the browser console. `foyer-check-config` runs the same parser before a deploy and exits non-zero when anything would be ignored, an unknown key included:
+
+```console
+$ nix run github:kleinbem-dev/foyer#foyer-check-config -- config.json
+config.json: gatusURL: unknown key
+config.json: services[3].url: expected an http(s) URL or a /path
+```
+
+In a checkout, `node tools/check-config.mjs config.json` does the same (Node 22.18 or newer).
+
 ### Attention feed
 
 `attentionUrl` points to a JSON file that anything can write: a cron job, a CI step, a script. Foyer fetches it every five minutes and never sends credentials of its own, so keep tokens in whatever generates the file.
 
 ```json
 {
+  "updatedAt": "2026-01-15T09:35:00Z",
   "items": [
     {
       "id": "pr-42",
@@ -94,6 +107,8 @@ Serve a `/config.json` file at the web root alongside Foyer's static assets (an 
 ```
 
 Only `title` is required. `severity` is `critical`, `warning` or `info` (the default). A bare array of items works too; at most 50 items are shown.
+
+The top-level `updatedAt` is optional: with it, the panel tells how old the feed is, so a generator that stopped does not go unnoticed. When the feed cannot be fetched, its last items stay and the page says that it is unreachable.
 
 ### GitHub attention feed
 

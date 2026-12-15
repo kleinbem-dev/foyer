@@ -4,6 +4,7 @@ import {
 	buildServiceAttention,
 	fetchAttentionFeed,
 	parseAttentionFeed,
+	parseAttentionFeedTime,
 	sortAttention
 } from '#lib/data/attention';
 import type { AttentionItem, EndpointDetail, ServiceItem } from '#lib/types';
@@ -67,7 +68,9 @@ describe('parseAttentionFeed', () => {
 describe('fetchAttentionFeed', () => {
 	it('returns parsed items, and null when the feed is unreachable or not JSON', async () => {
 		globalThis.fetch = (async () => new Response(JSON.stringify({ items: [{ title: 'One' }] }))) as typeof fetch;
-		assert.equal((await fetchAttentionFeed('/attention.json'))?.[0].title, 'One');
+		const feed = await fetchAttentionFeed('/attention.json');
+		assert.equal(feed?.items[0].title, 'One');
+		assert.equal(feed?.updatedAt, undefined);
 
 		globalThis.fetch = (async () => new Response('', { status: 503 })) as typeof fetch;
 		assert.equal(await fetchAttentionFeed('/attention.json'), null);
@@ -79,6 +82,20 @@ describe('fetchAttentionFeed', () => {
 			throw new TypeError('network');
 		}) as typeof fetch;
 		assert.equal(await fetchAttentionFeed('/attention.json'), null);
+	});
+});
+
+describe('the time a feed was written', () => {
+	it('is its top-level updatedAt, when that is a valid time', async () => {
+		assert.equal(parseAttentionFeedTime({ updatedAt: '2026-11-16T10:00:00Z', items: [] }), '2026-11-16T10:00:00Z');
+		assert.equal(parseAttentionFeedTime({ updatedAt: 'yesterday', items: [] }), undefined);
+		assert.equal(parseAttentionFeedTime({ updatedAt: 1763287200, items: [] }), undefined);
+		assert.equal(parseAttentionFeedTime([{ title: 'Bare', updatedAt: '2026-11-16T10:00:00Z' }]), undefined);
+		assert.equal(parseAttentionFeedTime(null), undefined);
+
+		globalThis.fetch = (async () =>
+			Response.json({ updatedAt: '2026-11-16T10:00:00Z', items: [{ title: 'One' }] })) as typeof fetch;
+		assert.equal((await fetchAttentionFeed('/attention.json'))?.updatedAt, '2026-11-16T10:00:00Z');
 	});
 });
 

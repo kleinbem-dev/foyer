@@ -33,6 +33,13 @@ export interface AttentionItem {
 	updatedAt?: string;
 }
 
+/** A fetched attention feed. */
+export interface AttentionFeed {
+	items: AttentionItem[];
+	/** When the feed was written, if it says so in a top-level `updatedAt`: an ISO timestamp. */
+	updatedAt?: string;
+}
+
 export type LayoutDensity = 'comfortable' | 'compact' | 'list';
 
 export interface PinnedBookmark {

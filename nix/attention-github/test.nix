@@ -117,6 +117,8 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("fake-github.service")
     machine.wait_for_open_port(8000)
     machine.succeed("systemctl is-active foyer-attention-github.timer")
+    # Only the starts below may write the feed: a timer run would change updatedAt.
+    machine.succeed("systemctl stop foyer-attention-github.timer")
 
     with subtest("the sandboxed unit writes a world-readable feed as its own user"):
         machine.succeed("systemctl start foyer-attention-github.service")

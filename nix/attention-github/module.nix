@@ -41,7 +41,11 @@ in
     };
 
     feedDir = lib.mkOption {
-      type = lib.types.path;
+      # Written at run time: a path literal would be copied to the read-only store.
+      type = lib.types.pathWith {
+        inStore = false;
+        absolute = true;
+      };
       default = "/run/foyer-feed";
       description = ''
         Directory that receives `attention.json`. It is created world-readable,

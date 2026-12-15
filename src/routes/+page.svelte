@@ -29,6 +29,7 @@
 	let selectedHost = $state<string | null>(null);
 	let requestedNetworkFilter = $state<NetworkFilter>('all');
 	let density = $state<LayoutDensity>('comfortable');
+	let hostDetails = $state(false);
 	let healthMap = $state.raw<Record<string, HealthStatus>>({});
 	let healthDetails = $state.raw<Record<string, EndpointDetail>>({});
 	let feedItems = $state.raw<AttentionItem[]>([]);
@@ -90,6 +91,7 @@
 		try {
 			const saved = localStorage.getItem('foyer-density') as LayoutDensity | null;
 			if (saved && ['comfortable', 'compact', 'list'].includes(saved)) density = saved;
+			hostDetails = localStorage.getItem('foyer-host-details') === '1';
 		} catch {}
 
 		let cached: PortalConfig | null = null;
@@ -240,7 +242,7 @@
 		</div>
 
 		<AttentionPanel items={attentionItems} {feedUpdatedAt} {now} />
-		<HostBar hosts={config.hosts} counts={metrics.hostCounts} health={metrics.hostHealth} bind:selectedHost />
+		<HostBar hosts={config.hosts} counts={metrics.hostCounts} health={metrics.hostHealth} bind:selectedHost bind:detailed={hostDetails} />
 		<BookmarksSection bind:bookmarks links={config.links} />
 
 		{#if config.services.length > 0}

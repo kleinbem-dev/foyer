@@ -15,6 +15,7 @@ Foyer is a pure static SvelteKit 5 SPA (`ssr = false`, `prerender = true`, `200.
 - **`src/lib/components/`**: Svelte 5 runes UI components (`Header`, `WeatherWidget`, `HostBar`, `LayoutToggle`, `BookmarksSection`, `AttentionPanel`, `CategorySection`, `ServiceCard`, `CommandPalette`). Modals use native `<dialog>` (`showModal()`).
 - **`test/`**: Hermetic Node `node:test` + Svelte 5 SSR test suite (`test/setup.ts` compiles `.svelte` and `.svelte.js`/`.svelte.ts` on the fly with zero extra npm dependencies).
 - **`nix/package.nix`**: `nixpkgs`-compliant `buildNpmPackage` derivation (`fetchNpmDeps`, `strictDeps = true`, `__structuredAttrs = true`, `checkPhase`, `installCheckPhase`, and offline Caddy `passthru.tests.smoke`).
+- **`nix/module.nix`**: `nixosModules.default` (`services.foyer`): the package behind Caddy with the SPA fallback, `/config.json` from checked `settings` or a run-time `configFile`, `/feed/` and the same-origin Gatus proxy. VM test: `nix/module-test.nix` (`checks.<linux>.module`).
 - **`nix/attention-github/`**: `foyer-attention-github`, a shell script (curl + jq) that writes an attention feed from public GitHub data, with its package, the NixOS module `nixosModules.attention-github` (`services.foyer.attention.github`) and a VM test against a stand-in API (`checks.<linux>.attention-github`). Its items must stay valid for `parseAttentionFeed`.
 
 ## Development & Verification

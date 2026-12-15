@@ -25,7 +25,10 @@
         foyer-check-config = final.callPackage ./nix/check-config.nix { };
       };
 
-      nixosModules.attention-github = ./nix/attention-github/module.nix;
+      nixosModules = {
+        default = ./nix/module.nix;
+        attention-github = ./nix/attention-github/module.nix;
+      };
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt);
 
@@ -55,8 +58,13 @@
             ${lib.getExe foyer-check-config} ${foyer}/config.json > $out
           '';
         }
-        # NixOS VM test.
+        # NixOS VM tests.
         // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          module = import ./nix/module-test.nix {
+            inherit pkgs;
+            module = self.nixosModules.default;
+            package = foyer;
+          };
           attention-github = import ./nix/attention-github/test.nix {
             inherit pkgs;
             module = self.nixosModules.attention-github;

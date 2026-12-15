@@ -136,19 +136,28 @@ describe('CommandPalette component', () => {
 });
 
 describe('HostBar component', () => {
-	it('renders nothing when hosts list is empty and renders keyed host cards when populated', () => {
+	const hosts = [
+		{ id: 'n1', name: 'alpha', role: 'Gateway', ip: '192.0.2.10', arch: 'aarch64' },
+		{ id: 'n2', name: 'beta', role: 'Compute', arch: 'x86_64' }
+	];
+
+	it('shows one row of host chips by default, with role and IP in the tooltip', () => {
+		const { body } = render(HostBar, { props: { hosts, counts: { n1: 3, n2: 1 }, selectedHost: 'n1' } });
+		assert.match(body, /alpha/);
+		assert.match(body, /title="Gateway · 192\.0\.2\.10"/);
+		assert.match(body, /title="Compute"/);
+		assert.equal(body.match(/aria-pressed="true"/g)?.length, 1);
+		assert.match(body, /aria-expanded="false"[^>]*>\s*(<!--[^>]*-->)*\s*Details/);
+		assert.doesNotMatch(body, /Copy alpha IP address|ARM|click IP to copy/);
+	});
+
+	it('renders nothing when hosts list is empty and renders keyed host cards when detailed', () => {
 		assert.doesNotMatch(render(HostBar, { props: { hosts: [] } }).body, /<section/);
 
 		const { body } = render(HostBar, {
-			props: {
-				hosts: [
-					{ id: 'n1', name: 'alpha', role: 'Gateway', ip: '192.0.2.10', arch: 'aarch64' },
-					{ id: 'n2', name: 'beta', role: 'Compute', arch: 'x86_64' }
-				],
-				counts: { n1: 3, n2: 1 },
-				selectedHost: 'n1'
-			}
+			props: { hosts, counts: { n1: 3, n2: 1 }, selectedHost: 'n1', detailed: true }
 		});
+		assert.match(body, /aria-expanded="true"/);
 		assert.match(body, /alpha/);
 		assert.match(body, /ARM/);
 		assert.match(body, /x86/);

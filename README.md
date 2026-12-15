@@ -11,7 +11,7 @@ Foyer compiles to a pure static SPA (`index.html`, `200.html`, `_app/`) with zer
 - **Network Reachability Badges**: Distinct indicators for `public`, `mesh`, and `lan` endpoints plus one-click filter chips.
 - **Live Gatus Health**: Optional client-side polling against a [Gatus](https://gatus.io) `/api/v1/endpoints/statuses` endpoint with visibility-aware refresh and stale-data indication. Each card shows the response time, the outcome of the last 20 checks, and why a failing check failed; the tab title counts the services that are down.
 - **Needs Attention**: A panel that lists every service that is down, plus the items of an optional JSON feed (`attentionUrl`), most severe first. It is hidden when there is nothing to show.
-- **Host Node Bar**: Per-host service counts and health, one-click host filtering, and IP clipboard copy.
+- **Host Node Bar**: One row of hosts with service counts and health, one-click host filtering, and a details view with role, architecture and IP clipboard copy.
 - **Instant Start**: The last loaded `/config.json` is kept in the browser, so the page renders at once and stays usable when fetching fails (except HTTP 404, which resets to the default).
 - **Shared Pinned Links**: Optional `links` in `/config.json` show the same pinned links to every visitor, ahead of their own bookmarks.
 - **Local Quick Bookmarks**: Browser-stored personal links (`localStorage`) in a dedicated native `<dialog>` modal, immediately searchable from `⌘K`.
@@ -158,6 +158,37 @@ nix flake check
 ```
 
 Serve the resulting store path with any static file server—for example Caddy (`try_files {path} /200.html`) or nginx (`try_files $uri /200.html;`)—and mount your site-specific `/config.json` over the web root.
+
+On NixOS, the flake's `nixosModules.default` does that with Caddy:
+
+```nix
+{
+  imports = [ foyer.nixosModules.default ];
+
+  services.foyer = {
+    enable = true;
+    virtualHost = "home.example.com"; # default ":8082": plain HTTP behind another proxy
+    settings = {
+      title = "Home";
+      gatusUrl = "/";
+      attentionUrl = "/feed/attention.json";
+      services = [
+        {
+          id = "grafana";
+          name = "Grafana";
+          url = "https://grafana.example.com";
+        }
+      ];
+    };
+    gatusUrl = "http://127.0.0.1:8080"; # proxied on the same origin: Gatus sends no CORS headers
+    feedDir = "/run/foyer-feed"; # served under /feed/
+  };
+
+  services.caddy.openFirewall = true; # the module leaves the firewall alone
+}
+```
+
+`settings` becomes `/config.json` and goes through `foyer-check-config`, so the system build fails on anything Foyer would ignore. For a file that is written or mounted at run time, set `configFile` instead.
 
 ## License
 

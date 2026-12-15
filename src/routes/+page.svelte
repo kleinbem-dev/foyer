@@ -8,10 +8,12 @@
 	import HostBar from '#lib/components/HostBar.svelte';
 	import LayoutToggle from '#lib/components/LayoutToggle.svelte';
 	import { DEFAULT_CONFIG, loadPortalConfig, parseCachedConfig } from '#lib/config';
-	import { buildServiceAttention, fetchAttentionFeed, sortAttention } from '#lib/data/attention';
+	import { buildServiceAttention, fetchAttentionFeed, isFeedOverdue, sortAttention } from '#lib/data/attention';
 	import { fetchGatusSnapshot } from '#lib/data/gatus';
 	import { startPolling } from '#lib/poll';
-	import { computeServiceMetrics, filterServices, groupServicesByCategory, type NetworkFilter } from '#lib/portal';
+	import {
+		computeServiceMetrics, filterServices, formatRelativeTime, groupServicesByCategory, type NetworkFilter
+	} from '#lib/portal';
 	import type {
 		AttentionItem, EndpointDetail, HealthStatus, LayoutDensity, PinnedBookmark, PortalConfig
 	} from '#lib/types';
@@ -30,6 +32,11 @@
 	let healthMap = $state.raw<Record<string, HealthStatus>>({});
 	let healthDetails = $state.raw<Record<string, EndpointDetail>>({});
 	let feedItems = $state.raw<AttentionItem[]>([]);
+	let feedUpdatedAt = $state<string | undefined>(undefined);
+	let feedStale = $state(false);
+	// Ticks once a minute: the ages of the attention feed and its items follow it.
+	let now = $state(new Date());
+	let feedOverdue = $derived(isFeedOverdue(feedUpdatedAt, config.attentionMaxAgeMinutes, now));
 	let healthUpdatedAt = $state<Date | null>(null);
 	let healthStale = $state(false);
 
@@ -79,6 +86,7 @@
 	].filter((p) => p.show));
 
 	onMount(() => {
+		const clock = setInterval(() => (now = new Date()), 60_000);
 		try {
 			const saved = localStorage.getItem('foyer-density') as LayoutDensity | null;
 			if (saved && ['comfortable', 'compact', 'list'].includes(saved)) density = saved;
@@ -94,8 +102,10 @@
 		}
 
 		const controller = new AbortController();
-		loadPortalConfig('./config.json', controller.signal).then(({ config: loaded, warning, raw }) => {
+		loadPortalConfig('./config.json', controller.signal).then(({ config: loaded, warning, raw, problems }) => {
 			if (controller.signal.aborted) return;
+			// For whoever writes the file; `foyer-check-config` reports the same before a deploy.
+			if (problems?.length) console.warn(`Foyer ignored parts of /config.json:\n${problems.join('\n')}`);
 			if (warning && cached) {
 				// Keep what the last visit showed rather than fall back to an empty page.
 				configWarning = `${warning.replace(/; using default configuration\.$/, '')}; showing the last loaded configuration.`;
@@ -109,7 +119,10 @@
 				else if (!warning) localStorage.removeItem(CONFIG_CACHE_KEY);
 			} catch {}
 		});
-		return () => controller.abort();
+		return () => {
+			clearInterval(clock);
+			controller.abort();
+		};
 	});
 
 	// Primitives, so replacing the config with one that has the same URLs restarts nothing.
@@ -145,14 +158,22 @@
 	$effect(() => {
 		const url = attentionUrl;
 		feedItems = [];
+		feedUpdatedAt = undefined;
+		feedStale = false;
 		if (!url) {
 			return;
 		}
 		return startPolling(
 			(signal) => fetchAttentionFeed(url, signal),
 			(next) => {
-				// An unreachable feed keeps the last items.
-				if (next) feedItems = next;
+				// An unreachable feed keeps the last items, marked stale.
+				if (next) {
+					feedItems = next.items;
+					feedUpdatedAt = next.updatedAt;
+					feedStale = false;
+				} else {
+					feedStale = true;
+				}
 			},
 			5 * 60_000
 		);
@@ -188,6 +209,15 @@
 							: ' · no health data yet'}
 					</p>
 				{/if}
+				{#if feedStale}
+					<p class="text-[11px] text-status-warning mt-1 font-mono" role="status">
+						Attention feed unreachable{feedItems.length > 0 ? ' · showing its last items' : ''}
+					</p>
+				{:else if feedOverdue}
+					<p class="text-[11px] text-status-warning mt-1 font-mono" role="status">
+						Attention feed not updated since {formatRelativeTime(feedUpdatedAt, now)}
+					</p>
+				{/if}
 			</div>
 
 			{#if config.services.length > 0}
@@ -209,7 +239,7 @@
 			{/if}
 		</div>
 
-		<AttentionPanel items={attentionItems} />
+		<AttentionPanel items={attentionItems} {feedUpdatedAt} {now} />
 		<HostBar hosts={config.hosts} counts={metrics.hostCounts} health={metrics.hostHealth} bind:selectedHost />
 		<BookmarksSection bind:bookmarks links={config.links} />
 

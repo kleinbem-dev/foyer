@@ -50,155 +50,284 @@ function isNetworkType(val: unknown): val is NetworkType {
 	return val === 'public' || val === 'mesh' || val === 'lan';
 }
 
-function parseHosts(raw: unknown): HostInfo[] {
-	if (!Array.isArray(raw)) return [];
+type Entry = Record<string, unknown>;
+/** Records one thing the parser ignored: where in the file, and why. */
+type Report = (path: string, message: string) => void;
+
+const URL_HINT = 'expected an http(s) URL or a /path';
+
+/** "services[2]" + "url" -> "services[2].url"; a top-level key stands alone. */
+function at(path: string, key: string): string {
+	return path ? `${path}.${key}` : key;
+}
+
+function isEntry(val: unknown): val is Entry {
+	return !!val && typeof val === 'object' && !Array.isArray(val);
+}
+
+/** The trimmed string at `key`. An empty one counts as unset; any other type is reported. */
+function optionalString(obj: Entry, key: string, path: string, report: Report): string | undefined {
+	const val = obj[key];
+	if (val === undefined || val === null) return undefined;
+	if (typeof val !== 'string') {
+		report(at(path, key), 'expected a string');
+		return undefined;
+	}
+	return asNonEmptyString(val);
+}
+
+function requiredString(obj: Entry, key: string, path: string, report: Report): string | undefined {
+	const val = optionalString(obj, key, path, report);
+	if (val === undefined && typeof (obj[key] ?? '') === 'string') report(at(path, key), 'is required');
+	return val;
+}
+
+/** The URL at `key`, or undefined (and a report) when it is missing or unsafe. */
+function requiredUrl(obj: Entry, key: string, path: string, report: Report): string | undefined {
+	const url = requiredString(obj, key, path, report);
+	if (url && !isSafePortalUrl(url)) {
+		report(at(path, key), URL_HINT);
+		return undefined;
+	}
+	return url;
+}
+
+function reportUnknownKeys(obj: Entry, known: readonly string[], path: string, report: Report): void {
+	for (const key of Object.keys(obj)) {
+		if (!known.includes(key)) report(at(path, key), 'unknown key');
+	}
+}
+
+/** The object entries of the array at `key`; `undefined` when the key is unset or not an array. */
+function entriesOf(obj: Entry, key: string, report: Report): Array<{ entry: Entry; path: string }> | undefined {
+	const raw = obj[key];
+	if (raw === undefined || raw === null) return undefined;
+	if (!Array.isArray(raw)) {
+		report(key, 'expected an array');
+		return undefined;
+	}
+	const entries: Array<{ entry: Entry; path: string }> = [];
+	raw.forEach((entry: unknown, index) => {
+		const path = `${key}[${index}]`;
+		if (isEntry(entry)) entries.push({ entry, path });
+		else report(path, 'expected an object');
+	});
+	return entries;
+}
+
+function stringList(obj: Entry, key: string, path: string, report: Report): string[] | undefined {
+	const raw = obj[key];
+	if (raw === undefined || raw === null) return undefined;
+	if (!Array.isArray(raw)) {
+		report(at(path, key), 'expected an array of strings');
+		return undefined;
+	}
+	const list: string[] = [];
+	raw.forEach((item: unknown, index) => {
+		const text = asNonEmptyString(item);
+		if (text) list.push(text);
+		else report(`${at(path, key)}[${index}]`, 'expected a non-empty string');
+	});
+	return list;
+}
+
+const HOST_KEYS = ['id', 'name', 'role', 'ip', 'arch', 'icon'];
+const SERVICE_KEYS = ['id', 'name', 'category', 'icon', 'description', 'url', 'host', 'network', 'gatusEndpoint', 'tags'];
+const WEATHER_KEYS = ['latitude', 'longitude', 'timezone', 'label'];
+const FOOTER_LINK_KEYS = ['label', 'url'];
+const LINK_KEYS = ['id', 'name', 'url', 'icon'];
+const CONFIG_KEYS = [
+	'title', 'badge', 'subtitle', 'welcomeTitle', 'welcomeSubtitle', 'hosts', 'services', 'categoryOrder',
+	'categoryIcons', 'gatusUrl', 'weather', 'searchUrlTemplate', 'footerLinks', 'links', 'attentionUrl',
+	'attentionMaxAgeMinutes', 'typeToSearch'
+];
+
+function parseHosts(obj: Entry, report: Report): HostInfo[] {
 	const seen = new Set<string>();
 	const hosts: HostInfo[] = [];
 
-	for (const entry of raw) {
-		if (!entry || typeof entry !== 'object') continue;
-		const obj = entry as Record<string, unknown>;
-		const id = asNonEmptyString(obj.id);
-		const name = asNonEmptyString(obj.name) ?? id;
-		if (!id || !name || seen.has(id)) continue;
+	for (const { entry, path } of entriesOf(obj, 'hosts', report) ?? []) {
+		reportUnknownKeys(entry, HOST_KEYS, path, report);
+		const id = requiredString(entry, 'id', path, report);
+		const name = optionalString(entry, 'name', path, report) ?? id;
+		if (!id || !name) continue;
+		if (seen.has(id)) {
+			report(`${path}.id`, `duplicate of an earlier host "${id}"`);
+			continue;
+		}
 		seen.add(id);
 		hosts.push({
 			id,
 			name,
-			role: asNonEmptyString(obj.role) ?? 'Node',
-			ip: asNonEmptyString(obj.ip),
-			arch: asNonEmptyString(obj.arch),
-			icon: asNonEmptyString(obj.icon)
+			role: optionalString(entry, 'role', path, report) ?? 'Node',
+			ip: optionalString(entry, 'ip', path, report),
+			arch: optionalString(entry, 'arch', path, report),
+			icon: optionalString(entry, 'icon', path, report)
 		});
 	}
 	return hosts;
 }
 
-function parseServices(raw: unknown): ServiceItem[] {
-	if (!Array.isArray(raw)) return [];
+function parseServices(obj: Entry, report: Report): ServiceItem[] {
 	const seen = new Set<string>();
 	const services: ServiceItem[] = [];
 
-	for (const entry of raw) {
-		if (!entry || typeof entry !== 'object') continue;
-		const obj = entry as Record<string, unknown>;
-		const id = asNonEmptyString(obj.id);
-		const name = asNonEmptyString(obj.name);
-		const url = asNonEmptyString(obj.url);
-		if (!id || !name || !url || !isSafePortalUrl(url) || seen.has(id)) continue;
+	for (const { entry, path } of entriesOf(obj, 'services', report) ?? []) {
+		reportUnknownKeys(entry, SERVICE_KEYS, path, report);
+		const id = requiredString(entry, 'id', path, report);
+		const name = requiredString(entry, 'name', path, report);
+		const url = requiredUrl(entry, 'url', path, report);
+		if (!id || !name || !url) continue;
+		if (seen.has(id)) {
+			report(`${path}.id`, `duplicate of an earlier service "${id}"`);
+			continue;
+		}
 		seen.add(id);
 
-		const tags = Array.isArray(obj.tags)
-			? obj.tags.map(asNonEmptyString).filter((t): t is string => t !== undefined)
-			: undefined;
+		const network = entry.network ?? undefined;
+		if (network !== undefined && !isNetworkType(network)) {
+			report(`${path}.network`, 'expected "public", "mesh" or "lan"');
+		}
+		const tags = stringList(entry, 'tags', path, report);
 
 		services.push({
 			id,
 			name,
-			category: asNonEmptyString(obj.category) ?? 'Other',
-			icon: asNonEmptyString(obj.icon) ?? '📦',
-			description: typeof obj.description === 'string' ? obj.description.trim() : '',
+			category: optionalString(entry, 'category', path, report) ?? 'Other',
+			icon: optionalString(entry, 'icon', path, report) ?? '📦',
+			description: optionalString(entry, 'description', path, report) ?? '',
 			url,
-			host: asNonEmptyString(obj.host) ?? 'local',
-			network: isNetworkType(obj.network) ? obj.network : 'lan',
-			gatusEndpoint: asNonEmptyString(obj.gatusEndpoint),
+			host: optionalString(entry, 'host', path, report) ?? 'local',
+			network: isNetworkType(network) ? network : 'lan',
+			gatusEndpoint: optionalString(entry, 'gatusEndpoint', path, report),
 			tags: tags && tags.length > 0 ? tags : undefined
 		});
 	}
 	return services;
 }
 
-function parseWeather(raw: unknown): WeatherConfig | undefined {
-	if (!raw || typeof raw !== 'object') return undefined;
-	const obj = raw as Record<string, unknown>;
-	const lat = typeof obj.latitude === 'number' ? obj.latitude : Number.NaN;
-	const lon = typeof obj.longitude === 'number' ? obj.longitude : Number.NaN;
-	if (!Number.isFinite(lat) || lat < -90 || lat > 90) return undefined;
-	if (!Number.isFinite(lon) || lon < -180 || lon > 180) return undefined;
+function parseWeather(raw: unknown, report: Report): WeatherConfig | undefined {
+	if (raw === undefined || raw === null) return undefined;
+	if (!isEntry(raw)) {
+		report('weather', 'expected an object');
+		return undefined;
+	}
+	reportUnknownKeys(raw, WEATHER_KEYS, 'weather', report);
+	const lat = typeof raw.latitude === 'number' ? raw.latitude : Number.NaN;
+	const lon = typeof raw.longitude === 'number' ? raw.longitude : Number.NaN;
+	if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+		report('weather.latitude', 'expected a number from -90 to 90');
+		return undefined;
+	}
+	if (!Number.isFinite(lon) || lon < -180 || lon > 180) {
+		report('weather.longitude', 'expected a number from -180 to 180');
+		return undefined;
+	}
 	return {
 		latitude: lat,
 		longitude: lon,
-		timezone: asNonEmptyString(obj.timezone),
-		label: asNonEmptyString(obj.label)
+		timezone: optionalString(raw, 'timezone', 'weather', report),
+		label: optionalString(raw, 'label', 'weather', report)
 	};
 }
 
-function parseFooterLinks(raw: unknown): FooterLink[] | undefined {
-	if (!Array.isArray(raw)) return undefined;
+function parseFooterLinks(obj: Entry, report: Report): FooterLink[] | undefined {
+	const entries = entriesOf(obj, 'footerLinks', report);
+	if (!entries) return undefined;
 	const links: FooterLink[] = [];
-	for (const entry of raw) {
-		if (!entry || typeof entry !== 'object') continue;
-		const obj = entry as Record<string, unknown>;
-		const label = asNonEmptyString(obj.label);
-		const url = asNonEmptyString(obj.url);
-		if (label && url && isSafePortalUrl(url)) links.push({ label, url });
+	for (const { entry, path } of entries) {
+		reportUnknownKeys(entry, FOOTER_LINK_KEYS, path, report);
+		const label = requiredString(entry, 'label', path, report);
+		const url = requiredUrl(entry, 'url', path, report);
+		if (label && url) links.push({ label, url });
 	}
 	return links;
 }
 
-function parseLinks(raw: unknown): PinnedLink[] | undefined {
-	if (!Array.isArray(raw)) return undefined;
+function parseLinks(obj: Entry, report: Report): PinnedLink[] | undefined {
 	const seen = new Set<string>();
 	const links: PinnedLink[] = [];
-	for (const entry of raw) {
-		if (!entry || typeof entry !== 'object') continue;
-		const obj = entry as Record<string, unknown>;
-		const name = asNonEmptyString(obj.name);
-		const url = asNonEmptyString(obj.url);
-		if (!name || !url || !isSafePortalUrl(url)) continue;
-		const id = `cfg:${asNonEmptyString(obj.id) ?? url}`;
-		if (seen.has(id)) continue;
+	for (const { entry, path } of entriesOf(obj, 'links', report) ?? []) {
+		reportUnknownKeys(entry, LINK_KEYS, path, report);
+		const name = requiredString(entry, 'name', path, report);
+		const url = requiredUrl(entry, 'url', path, report);
+		if (!name || !url) continue;
+		const id = `cfg:${optionalString(entry, 'id', path, report) ?? url}`;
+		if (seen.has(id)) {
+			report(path, 'duplicate of an earlier link (same id, or same url without an id)');
+			continue;
+		}
 		seen.add(id);
-		links.push({ id, name, url, icon: asNonEmptyString(obj.icon) ?? '🔗' });
+		links.push({ id, name, url, icon: optionalString(entry, 'icon', path, report) ?? '🔗' });
 	}
 	return links.length > 0 ? links : undefined;
 }
 
+function parseCategoryIcons(raw: unknown, report: Report): Record<string, string> | undefined {
+	if (raw === undefined || raw === null) return undefined;
+	if (!isEntry(raw)) {
+		report('categoryIcons', 'expected an object of category names to icons');
+		return undefined;
+	}
+	const icons: Record<string, string> = {};
+	for (const [k, v] of Object.entries(raw)) {
+		const icon = asNonEmptyString(v);
+		if (k.trim() && icon) icons[k.trim()] = icon;
+		else report(`categoryIcons.${k}`, 'expected a non-empty string');
+	}
+	return icons;
+}
+
 /**
  * Validates an untrusted JSON payload into a safe PortalConfig and deduplicates host/service IDs
- * so Svelte keyed each-blocks cannot throw on duplicate keys.
+ * so Svelte keyed each-blocks cannot throw on duplicate keys. Never throws: what it cannot use is
+ * dropped or replaced by a default, and described in `problems` ("services[2].url: ...") when given.
  */
-export function parsePortalConfig(raw: unknown): PortalConfig {
-	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+export function parsePortalConfig(raw: unknown, problems?: string[]): PortalConfig {
+	const report: Report = problems ? (path, message) => problems.push(`${path}: ${message}`) : () => {};
+	if (!isEntry(raw)) {
+		problems?.push('expected a JSON object');
 		return structuredClone(DEFAULT_CONFIG);
 	}
-	const obj = raw as Record<string, unknown>;
-	const gatusCandidate = asNonEmptyString(obj.gatusUrl);
-	const searchCandidate = asNonEmptyString(obj.searchUrlTemplate);
-	const attentionCandidate = asNonEmptyString(obj.attentionUrl);
-	const categoryOrder = Array.isArray(obj.categoryOrder)
-		? obj.categoryOrder.map(asNonEmptyString).filter((c): c is string => c !== undefined)
-		: DEFAULT_CATEGORY_ORDER;
-
-	let categoryIcons: Record<string, string> | undefined;
-	if (obj.categoryIcons && typeof obj.categoryIcons === 'object' && !Array.isArray(obj.categoryIcons)) {
-		categoryIcons = {};
-		for (const [k, v] of Object.entries(obj.categoryIcons as Record<string, unknown>)) {
-			const icon = asNonEmptyString(v);
-			if (k.trim() && icon) categoryIcons[k.trim()] = icon;
+	reportUnknownKeys(raw, CONFIG_KEYS, '', report);
+	const top = (key: string) => optionalString(raw, key, '', report);
+	const topUrl = (key: string) => {
+		const candidate = top(key);
+		if (candidate && !isSafePortalUrl(candidate)) {
+			report(key, URL_HINT);
+			return undefined;
 		}
-	}
+		return candidate;
+	};
+
+	const searchCandidate = top('searchUrlTemplate');
+	const searchValid = !!searchCandidate && isValidHttpUrl(searchCandidate.replace('%s', 'test'));
+	if (searchCandidate && !searchValid) report('searchUrlTemplate', 'expected an http(s) URL with %s for the query');
+	const categoryOrder = stringList(raw, 'categoryOrder', '', report) ?? [];
+	const maxAge = raw.attentionMaxAgeMinutes ?? undefined;
+	const maxAgeValid = typeof maxAge === 'number' && Number.isFinite(maxAge) && maxAge > 0;
+	if (maxAge !== undefined && !maxAgeValid) report('attentionMaxAgeMinutes', 'expected a number above 0');
+	const typeToSearch = raw.typeToSearch ?? undefined;
+	if (typeToSearch !== undefined && typeof typeToSearch !== 'boolean') report('typeToSearch', 'expected true or false');
 
 	return {
-		title: asNonEmptyString(obj.title) ?? DEFAULT_CONFIG.title,
-		badge: asNonEmptyString(obj.badge),
-		subtitle: asNonEmptyString(obj.subtitle),
-		welcomeTitle: asNonEmptyString(obj.welcomeTitle) ?? DEFAULT_CONFIG.welcomeTitle,
-		welcomeSubtitle: asNonEmptyString(obj.welcomeSubtitle),
-		hosts: parseHosts(obj.hosts),
-		services: parseServices(obj.services),
+		title: top('title') ?? DEFAULT_CONFIG.title,
+		badge: top('badge'),
+		subtitle: top('subtitle'),
+		welcomeTitle: top('welcomeTitle') ?? DEFAULT_CONFIG.welcomeTitle,
+		welcomeSubtitle: top('welcomeSubtitle'),
+		hosts: parseHosts(raw, report),
+		services: parseServices(raw, report),
 		categoryOrder: categoryOrder.length > 0 ? categoryOrder : DEFAULT_CATEGORY_ORDER,
-		categoryIcons,
-		gatusUrl: gatusCandidate && isSafePortalUrl(gatusCandidate) ? gatusCandidate : undefined,
-		weather: parseWeather(obj.weather),
-		searchUrlTemplate:
-			searchCandidate && isValidHttpUrl(searchCandidate.replace('%s', 'test'))
-				? searchCandidate
-				: DEFAULT_SEARCH_URL_TEMPLATE,
-		footerLinks: parseFooterLinks(obj.footerLinks) ?? DEFAULT_CONFIG.footerLinks,
-		links: parseLinks(obj.links),
-		attentionUrl: attentionCandidate && isSafePortalUrl(attentionCandidate) ? attentionCandidate : undefined,
-		typeToSearch: obj.typeToSearch === true
+		categoryIcons: parseCategoryIcons(raw.categoryIcons, report),
+		gatusUrl: topUrl('gatusUrl'),
+		weather: parseWeather(raw.weather, report),
+		searchUrlTemplate: searchValid ? searchCandidate : DEFAULT_SEARCH_URL_TEMPLATE,
+		footerLinks: parseFooterLinks(raw, report) ?? DEFAULT_CONFIG.footerLinks,
+		links: parseLinks(raw, report),
+		attentionUrl: topUrl('attentionUrl'),
+		attentionMaxAgeMinutes: maxAgeValid ? maxAge : undefined,
+		typeToSearch: typeToSearch === true
 	};
 }
 
@@ -217,7 +346,7 @@ export function parseCachedConfig(raw: string | null): PortalConfig | null {
 export async function loadPortalConfig(
 	configPath = './config.json',
 	signal?: AbortSignal
-): Promise<{ config: PortalConfig; warning?: string; raw?: string }> {
+): Promise<{ config: PortalConfig; warning?: string; raw?: string; problems?: string[] }> {
 	try {
 		const timeout = AbortSignal.timeout(5000);
 		const res = await fetch(configPath, {
@@ -242,7 +371,8 @@ export async function loadPortalConfig(
 				warning: `${configPath} must contain a JSON object; using default configuration.`
 			};
 		}
-		return { config: parsePortalConfig(json), raw };
+		const problems: string[] = [];
+		return { config: parsePortalConfig(json, problems), raw, problems };
 	} catch (err) {
 		if (signal?.aborted) return { config: structuredClone(DEFAULT_CONFIG) };
 		return {

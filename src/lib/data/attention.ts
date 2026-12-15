@@ -1,5 +1,5 @@
 import { isSafePortalUrl } from '../config';
-import type { AttentionItem, AttentionSeverity, EndpointDetail, ServiceItem } from '../types';
+import type { AttentionFeed, AttentionItem, AttentionSeverity, EndpointDetail, ServiceItem } from '../types';
 import { resolveDetail } from './gatus';
 
 const MAX_FEED_ITEMS = 50;
@@ -54,8 +54,21 @@ export function parseAttentionFeed(raw: unknown): AttentionItem[] {
 	return items;
 }
 
+/** The feed's own top-level `updatedAt`: when its generator last wrote it. */
+export function parseAttentionFeedTime(raw: unknown): string | undefined {
+	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+	const updatedAt = text((raw as { updatedAt?: unknown }).updatedAt, 40);
+	return updatedAt && Number.isFinite(Date.parse(updatedAt)) ? updatedAt : undefined;
+}
+
+/** Whether a feed written at `updatedAt` is older than its generator's interval allows. */
+export function isFeedOverdue(updatedAt: string | undefined, maxAgeMinutes: number | undefined, now: Date): boolean {
+	if (!updatedAt || !maxAgeMinutes) return false;
+	return now.getTime() - Date.parse(updatedAt) > maxAgeMinutes * 60_000;
+}
+
 /** Returns null when the feed is unreachable or not JSON, so callers can keep the last known items. */
-export async function fetchAttentionFeed(url: string, signal?: AbortSignal): Promise<AttentionItem[] | null> {
+export async function fetchAttentionFeed(url: string, signal?: AbortSignal): Promise<AttentionFeed | null> {
 	try {
 		const timeout = AbortSignal.timeout(5000);
 		const res = await fetch(url, {
@@ -64,7 +77,8 @@ export async function fetchAttentionFeed(url: string, signal?: AbortSignal): Pro
 			signal: signal ? AbortSignal.any([signal, timeout]) : timeout
 		});
 		if (!res.ok) return null;
-		return parseAttentionFeed(await res.json());
+		const raw: unknown = await res.json();
+		return { items: parseAttentionFeed(raw), updatedAt: parseAttentionFeedTime(raw) };
 	} catch {
 		return null;
 	}

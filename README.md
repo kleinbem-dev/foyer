@@ -29,6 +29,7 @@ Serve a `/config.json` file at the web root alongside Foyer's static assets (an 
   "searchUrlTemplate": "https://duckduckgo.com/?q=%s",
   "typeToSearch": true,
   "attentionUrl": "/attention.json",
+  "attentionMaxAgeMinutes": 60,
   "weather": {
     "latitude": 51.5072,
     "longitude": -0.1276,
@@ -73,12 +74,25 @@ Serve a `/config.json` file at the web root alongside Foyer's static assets (an 
 }
 ```
 
+### Checking a config
+
+Foyer never fails on a bad `/config.json`: it drops what it cannot use, falls back to defaults, and lists each case in the browser console. `foyer-check-config` runs the same parser before a deploy and exits non-zero when anything would be ignored, an unknown key included:
+
+```console
+$ nix run github:kleinbem-dev/foyer#foyer-check-config -- config.json
+config.json: gatusURL: unknown key
+config.json: services[3].url: expected an http(s) URL or a /path
+```
+
+In a checkout, `node tools/check-config.mjs config.json` does the same (Node 22.18 or newer).
+
 ### Attention feed
 
 `attentionUrl` points to a JSON file that anything can write: a cron job, a CI step, a script. Foyer fetches it every five minutes and never sends credentials of its own, so keep tokens in whatever generates the file.
 
 ```json
 {
+  "updatedAt": "2026-01-15T09:35:00Z",
   "items": [
     {
       "id": "pr-42",
@@ -94,6 +108,35 @@ Serve a `/config.json` file at the web root alongside Foyer's static assets (an 
 ```
 
 Only `title` is required. `severity` is `critical`, `warning` or `info` (the default). A bare array of items works too; at most 50 items are shown.
+
+The top-level `updatedAt` is optional: with it, the panel tells how old the feed is. Set `attentionMaxAgeMinutes` in `/config.json` to a little more than the generator's interval, and the page warns once the feed is older than that, also while the feed is empty and the panel hidden: a generator that stopped does not go unnoticed. When the feed cannot be fetched, its last items stay and the page says that it is unreachable.
+
+### GitHub attention feed
+
+`foyer-attention-github` writes such a feed from public GitHub data, without a token: the open pull requests of one user that have failing checks, requested changes or an approval, those waiting for that user's review, and one critical item per watched repository whose default branch has a failing check. A failed request keeps the previous feed.
+
+```bash
+mkdir -p /srv/foyer/feed
+FEED_DIR=/srv/foyer/feed GITHUB_USER=octocat WATCH_REPOS="octocat/hello-world" \
+  nix run github:kleinbem-dev/foyer#foyer-attention-github
+```
+
+On NixOS, the flake's `nixosModules.attention-github` runs it on a timer as a sandboxed unit:
+
+```nix
+{
+  imports = [ foyer.nixosModules.attention-github ];
+
+  services.foyer.attention.github = {
+    enable = true;
+    user = "octocat";
+    watchRepos = [ "octocat/hello-world" ];
+    # feedDir = "/run/foyer-feed"; interval = "10min";
+  };
+}
+```
+
+Serve `feedDir` next to Foyer and set `attentionUrl` to its `attention.json`.
 
 ## Development
 

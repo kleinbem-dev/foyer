@@ -9,10 +9,11 @@
     { self, nixpkgs }:
     let
       inherit (nixpkgs) lib;
+      # No x86_64-darwin: nixpkgs dropped the platform in 26.11
+      # (https://nixos.org/manual/nixpkgs/unstable/release-notes#x86_64-darwin-26.11).
       systems = [
         "x86_64-linux"
         "aarch64-linux"
-        "x86_64-darwin"
         "aarch64-darwin"
       ];
       forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
@@ -20,7 +21,11 @@
     {
       overlays.default = final: _: {
         foyer = final.callPackage ./nix/package.nix { };
+        foyer-attention-github = final.callPackage ./nix/attention-github/package.nix { };
+        foyer-check-config = final.callPackage ./nix/check-config.nix { };
       };
+
+      nixosModules.attention-github = ./nix/attention-github/module.nix;
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt);
 
@@ -32,17 +37,30 @@
         {
           inherit foyer;
           default = foyer;
+          foyer-attention-github = pkgs.callPackage ./nix/attention-github/package.nix { };
+          foyer-check-config = pkgs.callPackage ./nix/check-config.nix { };
         }
       );
 
       checks = forAllSystems (
         pkgs:
         let
-          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) foyer;
+          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) foyer foyer-check-config;
         in
         {
           default = foyer;
           smoke = foyer.tests.smoke;
+          # The packaged checker runs, and accepts the config the package ships.
+          check-config = pkgs.runCommand "foyer-check-config-test" { } ''
+            ${lib.getExe foyer-check-config} ${foyer}/config.json > $out
+          '';
+        }
+        # NixOS VM test.
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          attention-github = import ./nix/attention-github/test.nix {
+            inherit pkgs;
+            module = self.nixosModules.attention-github;
+          };
         }
       );
 

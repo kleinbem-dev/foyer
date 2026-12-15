@@ -22,9 +22,12 @@ buildNpmPackage (finalAttrs: {
       ../package-lock.json
       ../tsconfig.json
       ../vite.config.ts
+      # The tests check its /config.json example.
+      ../README.md
       ../src
       ../static
       ../test
+      ../tools
     ];
   };
 

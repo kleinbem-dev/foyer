@@ -4,10 +4,21 @@
 
 	const COLLAPSED_COUNT = 5;
 
-	let { items }: { items: AttentionItem[] } = $props();
+	let {
+		items,
+		feedUpdatedAt,
+		now = new Date()
+	}: {
+		items: AttentionItem[];
+		/** When the attention feed was written: an old time tells that its generator stopped. */
+		feedUpdatedAt?: string;
+		/** The page's clock. A stopped generator keeps its `updatedAt`, so the ages must follow it. */
+		now?: Date;
+	} = $props();
 
 	let expanded = $state(false);
 	let visible = $derived(expanded ? items : items.slice(0, COLLAPSED_COUNT));
+	let feedAge = $derived(formatRelativeTime(feedUpdatedAt, now));
 	let worst = $derived<AttentionSeverity>(
 		items.some((i) => i.severity === 'critical') ? 'critical'
 		: items.some((i) => i.severity === 'warning') ? 'warning'
@@ -26,12 +37,17 @@
 		<div class="flex items-center gap-2 mb-2 px-1">
 			<h2 class="text-xs font-semibold {SEVERITY[worst].text}">Needs attention</h2>
 			<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-high text-muted">{items.length}</span>
+			{#if feedAge}
+				<span class="ml-auto text-[10px] font-mono text-muted">
+					feed updated <time datetime={feedUpdatedAt}>{feedAge}</time>
+				</span>
+			{/if}
 		</div>
 
 		<ul class="space-y-1">
 			{#each visible as item (item.id)}
 				{@const sev = SEVERITY[item.severity]}
-				{@const when = formatRelativeTime(item.updatedAt)}
+				{@const when = formatRelativeTime(item.updatedAt, now)}
 				<li class="flex items-start gap-2.5 px-2 py-1.5 rounded-xl hover:bg-surface-high/60 transition-colors">
 					<span class="text-[10px] leading-5 select-none shrink-0" role="img" aria-label={sev.label}>{sev.icon}</span>
 					<div class="min-w-0 flex-1">

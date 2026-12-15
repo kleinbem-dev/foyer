@@ -6,13 +6,13 @@ Foyer compiles to a pure static SPA (`index.html`, `200.html`, `_app/`) with zer
 
 ## Features
 
-- **Runtime `/config.json` Catalogue**: Deploy one immutable static build anywhere and mount or serve `/config.json` per environment with strict runtime schema and URL validation.
+- **Runtime `/config.json` Catalogue**: Deploy one immutable static build anywhere and mount or serve `/config.json` per environment with runtime config normalization and strict URL validation.
 - **Command Palette (`⌘K` / `/`)**: Multi-token keyboard search across services, pinned bookmarks, and host nodes with `#host`, `@category`, `!network`, and `>` web-search prefixes. Matches in the name come first. With `typeToSearch`, typing a letter or digit anywhere on the page opens it.
 - **Network Reachability Badges**: Distinct indicators for `public`, `mesh`, and `lan` endpoints plus one-click filter chips.
 - **Live Gatus Health**: Optional client-side polling against a [Gatus](https://gatus.io) `/api/v1/endpoints/statuses` endpoint with visibility-aware refresh and stale-data indication. Each card shows the response time, the outcome of the last 20 checks, and why a failing check failed; the tab title counts the services that are down.
 - **Needs Attention**: A panel that lists every service that is down, plus the items of an optional JSON feed (`attentionUrl`), most severe first. It is hidden when there is nothing to show.
 - **Host Node Bar**: Per-host service counts and health, one-click host filtering, and IP clipboard copy.
-- **Instant Start**: The last loaded `/config.json` is kept in the browser, so the page renders at once and stays usable when the file cannot be fetched.
+- **Instant Start**: The last loaded `/config.json` is kept in the browser, so the page renders at once and stays usable when fetching fails (except HTTP 404, which resets to the default).
 - **Shared Pinned Links**: Optional `links` in `/config.json` show the same pinned links to every visitor, ahead of their own bookmarks.
 - **Local Quick Bookmarks**: Browser-stored personal links (`localStorage`) in a dedicated native `<dialog>` modal, immediately searchable from `⌘K`.
 - **Optional Weather & Clock**: Minute-aligned UTC/local header clock and optional [Open-Meteo](https://open-meteo.com) telemetry widget.
@@ -114,7 +114,7 @@ nix build .#default
 nix flake check
 ```
 
-Serve the resulting store path with any static file server (such as Caddy or nginx) configured with `try_files {path} /200.html` and mount your site-specific `/config.json` over the web root.
+Serve the resulting store path with any static file server—for example Caddy (`try_files {path} /200.html`) or nginx (`try_files $uri /200.html;`)—and mount your site-specific `/config.json` over the web root.
 
 ## License
 

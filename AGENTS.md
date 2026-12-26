@@ -4,6 +4,8 @@ Guidance for AI assistants working on Foyer.
 
 ## Architecture
 
+See `docs/architecture.md` for module boundaries and invariants.
+
 Foyer is a pure static SvelteKit 5 SPA (`ssr = false`, `prerender = true`, `200.html` fallback) styled with Tailwind CSS 4 and `@kleinbem/web-config`.
 
 - **`src/lib/config.ts`**: Runtime `/config.json` parser and loader (`parsePortalConfig`, `loadPortalConfig`, URL scheme sanitization, duplicate-ID filtering). Upstream ships a neutral default in `static/config.json`; fleet deployments inject site inventory via `/config.json`. `parsePortalConfig(raw, problems)` also describes everything it drops or does not know; a new config key goes into its `*_KEYS` list, or it is reported as unknown.

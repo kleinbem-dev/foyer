@@ -1,0 +1,4 @@
+package-lock.json
+flake.lock
+docs/**
+static/config.json

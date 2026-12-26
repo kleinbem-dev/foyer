@@ -113,7 +113,7 @@
 				<span aria-hidden="true">⭐</span>
 				<span>Pinned & Quick Links</span>
 			</h2>
-			<span class="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-surface-high text-muted">
+			<span class="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-surface-high text-fg">
 				{links.length + bookmarks.length}
 			</span>
 		</div>

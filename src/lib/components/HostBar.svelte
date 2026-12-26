@@ -59,7 +59,7 @@
 		<div class="flex items-center justify-between mb-2.5 px-1">
 			<div class="flex items-center gap-2">
 				<span class="text-xs font-semibold text-heading">Hosts</span>
-				<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-high text-muted">
+				<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-high text-fg">
 					{hosts.length} {hosts.length === 1 ? 'node' : 'nodes'}
 				</span>
 			</div>
@@ -71,7 +71,7 @@
 					type="button"
 					aria-expanded={detailed}
 					onclick={() => setDetailed(!detailed)}
-					class="text-[11px] font-mono text-accent hover:underline cursor-pointer"
+					class="text-[11px] font-mono text-accent-soft-fg hover:underline cursor-pointer"
 					title={detailed ? 'Show hosts as one compact row' : 'Show role, architecture and IP of every host'}
 				>
 					{detailed ? 'Less' : 'Details'}
@@ -143,11 +143,11 @@
 								</span>
 								<div class="flex items-center gap-1 shrink-0">
 									{#if host.arch}
-										<span class="text-[9px] font-mono uppercase px-1 rounded bg-surface-high text-muted">
+										<span class="text-[9px] font-mono uppercase px-1 rounded bg-surface-high text-fg">
 											{formatArch(host.arch)}
 										</span>
 									{/if}
-									<span class="text-[9px] font-mono px-1 rounded bg-surface-high text-muted" title="{count} services">
+									<span class="text-[9px] font-mono px-1 rounded bg-surface-high text-fg" title="{count} services">
 										{count}
 									</span>
 								</div>

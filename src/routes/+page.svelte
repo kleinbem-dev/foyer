@@ -258,7 +258,7 @@
 								selectedHost = null;
 								requestedNetworkFilter = 'all';
 							}}
-							class="text-xs text-accent hover:underline font-mono cursor-pointer"
+							class="text-xs text-accent-soft-fg hover:underline font-mono cursor-pointer"
 						>
 							Reset filters
 						</button>

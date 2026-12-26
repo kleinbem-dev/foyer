@@ -120,7 +120,7 @@
 					<span class="text-[11px] font-mono text-muted truncate block">{displayUrl}</span>
 				</div>
 				<div class="sm:col-span-4 flex items-center gap-2">
-					<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-high text-muted">{service.host}</span>
+					<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-high text-fg">{service.host}</span>
 					<span class="text-[10px] font-mono text-muted">{service.category}</span>
 				</div>
 			</div>

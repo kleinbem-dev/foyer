@@ -227,7 +227,7 @@
 						{copyNotice}
 					</span>
 				{:else}
-					<kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono rounded bg-surface-high text-muted border border-line">
+					<kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono rounded bg-surface-high text-fg border border-line">
 						ESC
 					</kbd>
 				{/if}
@@ -266,7 +266,7 @@
 							<button
 								type="button"
 								onclick={() => webSearch(query)}
-								class="text-xs text-accent hover:underline font-medium cursor-pointer"
+								class="text-xs text-accent-soft-fg hover:underline font-medium cursor-pointer"
 							>
 								Search web for "{query.trim()}" →
 							</button>

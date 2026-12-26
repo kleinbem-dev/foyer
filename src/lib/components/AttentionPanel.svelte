@@ -36,7 +36,7 @@
 	<section aria-label="Needs attention" class="p-3.5 rounded-2xl glass-panel shadow-2xs border {SEVERITY[worst].border}">
 		<div class="flex items-center gap-2 mb-2 px-1">
 			<h2 class="text-xs font-semibold {SEVERITY[worst].text}">Needs attention</h2>
-			<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-high text-muted">{items.length}</span>
+			<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-high text-fg">{items.length}</span>
 			{#if feedAge}
 				<span class="ml-auto text-[10px] font-mono text-muted">
 					feed updated <time datetime={feedUpdatedAt}>{feedAge}</time>
@@ -84,7 +84,7 @@
 				type="button"
 				aria-expanded={expanded}
 				onclick={() => (expanded = !expanded)}
-				class="mt-1.5 ml-2 text-[11px] font-mono text-accent hover:underline cursor-pointer"
+				class="mt-1.5 ml-2 text-[11px] font-mono text-accent-soft-fg hover:underline cursor-pointer"
 			>
 				{expanded ? 'Show fewer' : `Show ${items.length - COLLAPSED_COUNT} more`}
 			</button>

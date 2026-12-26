@@ -54,7 +54,7 @@
 						{title}
 					</h1>
 					{#if badge}
-						<span class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 font-mono font-medium rounded bg-surface-high text-muted border border-line">
+						<span class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 font-mono font-medium rounded bg-surface-high text-fg border border-line">
 							{badge}
 						</span>
 					{/if}

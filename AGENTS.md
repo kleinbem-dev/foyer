@@ -28,7 +28,7 @@ just build        # Build static production assets
 nix flake check   # Run sandboxed package build, checks, installCheck, and Caddy smoke test
 ```
 
-When editing `.svelte` files, verify with the `svelte-code-writer` skill (`npx @sveltejs/mcp svelte-autofixer <file>`).
+When editing `.svelte` files, verify with the `svelte-code-writer` skill (`npx -y @sveltejs/mcp svelte-autofixer <file>`).
 
 ## TypeScript
 

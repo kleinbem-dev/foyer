@@ -46,8 +46,8 @@
 
 		<ul class="space-y-1">
 			{#each visible as item (item.id)}
-				{@const sev = SEVERITY[item.severity]}
-				{@const when = formatRelativeTime(item.updatedAt, now)}
+				{const sev = $derived(SEVERITY[item.severity])}
+				{const when = $derived(formatRelativeTime(item.updatedAt, now))}
 				<li class="flex items-start gap-2.5 px-2 py-1.5 rounded-xl hover:bg-surface-high/60 transition-colors">
 					<span class="text-[10px] leading-5 select-none shrink-0" role="img" aria-label={sev.label}>{sev.icon}</span>
 					<div class="min-w-0 flex-1">

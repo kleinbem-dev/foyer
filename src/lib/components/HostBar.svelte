@@ -82,7 +82,7 @@
 		{#if !detailed}
 			<div class="flex flex-wrap gap-1.5">
 				{#each hosts as host (host.id)}
-					{@const isSelected = selectedHost === host.id}
+					{const isSelected = $derived(selectedHost === host.id)}
 					<button
 						type="button"
 						aria-pressed={isSelected}
@@ -112,8 +112,8 @@
 		{:else}
 			<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
 				{#each hosts as host (host.id)}
-					{@const isSelected = selectedHost === host.id}
-					{@const count = counts[host.id] ?? 0}
+					{const isSelected = $derived(selectedHost === host.id)}
+					{const count = $derived(counts[host.id] ?? 0)}
 					<div
 						class="group flex flex-col p-2.5 rounded-xl border transition-colors text-left {isSelected
 							? 'bg-accent-soft border-accent/50 shadow-2xs ring-1 ring-accent/30'
@@ -159,7 +159,7 @@
 						</button>
 
 						{#if host.ip}
-							{@const ip = host.ip}
+							{const ip = $derived(host.ip)}
 							<button
 								type="button"
 								onclick={() => copyIp(ip, host.id)}

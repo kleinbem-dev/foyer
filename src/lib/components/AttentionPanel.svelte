@@ -56,7 +56,7 @@
 								href={item.url}
 								target="_blank"
 								rel="noopener noreferrer"
-								class="text-xs font-medium text-heading hover:text-accent hover:underline break-words"
+								class="text-xs font-medium text-heading hover:text-accent-soft-fg hover:underline break-words"
 							>
 								{item.title}
 							</a>

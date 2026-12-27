@@ -96,7 +96,7 @@
 	>
 		<span aria-hidden="true" class="text-lg shrink-0">{item.icon}</span>
 		<div class="min-w-0 flex-1">
-			<span class="block text-xs font-medium text-heading truncate group-hover:text-accent transition-colors">
+			<span class="block text-xs font-medium text-heading truncate group-hover:text-accent-soft-fg transition-colors">
 				{item.name}
 			</span>
 			<span class="block text-[10px] font-mono text-muted truncate">
@@ -121,7 +121,7 @@
 		<button
 			type="button"
 			onclick={openModal}
-			class="text-xs font-medium px-2.5 py-1 rounded-lg border border-dashed border-outline/60 hover:border-accent text-fg hover:text-accent transition-colors flex items-center gap-1 cursor-pointer"
+			class="text-xs font-medium px-2.5 py-1 rounded-lg border border-dashed border-outline/60 hover:border-accent text-fg hover:text-accent-soft-fg transition-colors flex items-center gap-1 cursor-pointer"
 		>
 			<span aria-hidden="true">+</span>
 			<span>Add Link</span>

@@ -128,7 +128,7 @@
 							class="flex-1 text-left cursor-pointer"
 						>
 							<div class="flex items-center justify-between gap-1 mb-1">
-								<span class="font-semibold text-xs text-heading group-hover:text-accent transition-colors font-mono truncate flex items-center gap-1">
+								<span class="font-semibold text-xs text-heading group-hover:text-accent-soft-fg transition-colors font-mono truncate flex items-center gap-1">
 									{#if host.icon}
 										<span aria-hidden="true">{host.icon}</span>
 									{/if}

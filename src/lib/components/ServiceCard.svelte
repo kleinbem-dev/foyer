@@ -96,7 +96,7 @@
 		>
 			<span aria-hidden="true" class="text-xl select-none group-hover:scale-110 transition-transform">{service.icon}</span>
 			<div class="min-w-0 flex-1">
-				<h3 class="font-semibold text-xs text-heading group-hover:text-accent transition-colors truncate">{service.name}</h3>
+				<h3 class="font-semibold text-xs text-heading group-hover:text-accent-soft-fg transition-colors truncate">{service.name}</h3>
 				<span class="text-[10px] font-mono text-muted block truncate">{service.host}</span>
 			</div>
 		</a>
@@ -111,7 +111,7 @@
 			<span aria-hidden="true" class="text-xl select-none group-hover:scale-110 transition-transform shrink-0">{service.icon}</span>
 			<div class="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
 				<div class="sm:col-span-4 min-w-0">
-					<h3 class="font-semibold text-xs text-heading group-hover:text-accent transition-colors truncate">{service.name}</h3>
+					<h3 class="font-semibold text-xs text-heading group-hover:text-accent-soft-fg transition-colors truncate">{service.name}</h3>
 					{#if service.description}
 						<span class="text-[10px] text-muted line-clamp-1">{service.description}</span>
 					{/if}
@@ -142,7 +142,7 @@
 				<a href={service.url} target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 flex-1 min-w-0">
 					<span aria-hidden="true" class="text-2xl select-none group-hover:scale-110 transition-transform duration-150">{service.icon}</span>
 					<div class="min-w-0">
-						<h3 class="font-semibold text-sm text-heading group-hover:text-accent transition-colors truncate">{service.name}</h3>
+						<h3 class="font-semibold text-sm text-heading group-hover:text-accent-soft-fg transition-colors truncate">{service.name}</h3>
 						<span class="text-[11px] font-mono text-muted">{service.host}</span>
 					</div>
 				</a>

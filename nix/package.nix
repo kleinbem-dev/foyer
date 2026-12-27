@@ -31,7 +31,7 @@ buildNpmPackage (finalAttrs: {
     ];
   };
 
-  npmDepsHash = "sha256-xs5CIQPlqci1Xdd8XlOZu+YjMB4W+4hfekEgyDk3anE=";
+  npmDepsHash = "sha256-nQ5dyEquqU1+iwHFjB/qON/x7CCwCmMwNTpps0TjL78=";
   # pacote creates `_cacache/tmp` when unpacking git dependencies (`@kleinbem/web-config`).
   # no-link: standard buildNpmPackage option for git lockfile entries, not an upstream bug.
   makeCacheWritable = true;

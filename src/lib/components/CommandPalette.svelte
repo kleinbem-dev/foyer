@@ -241,7 +241,7 @@
 				class="overflow-y-auto p-2"
 			>
 				{#if query.trim().startsWith('>')}
-					{@const searchTerm = query.trim().slice(1).trim()}
+					{const searchTerm = $derived(query.trim().slice(1).trim())}
 					<button
 						type="button"
 						onclick={() => webSearch(searchTerm)}
@@ -274,7 +274,7 @@
 					</div>
 				{:else}
 					{#each filtered as entry, index (entry.id)}
-						{@const isSelected = index === selectedIndex}
+						{const isSelected = $derived(index === selectedIndex)}
 						<button
 							type="button"
 							id={optionId(index)}

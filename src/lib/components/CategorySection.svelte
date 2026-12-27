@@ -44,7 +44,7 @@
 
 		<div class={containerClass}>
 			{#each services as service (service.id)}
-				{@const health = resolveHealth(service, healthMap)}
+				{const health = $derived(resolveHealth(service, healthMap))}
 				<ServiceCard {service} {health} detail={resolveDetail(service, healthDetails)} {density} />
 			{/each}
 		</div>

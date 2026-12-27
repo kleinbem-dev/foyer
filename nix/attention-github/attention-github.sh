@@ -6,8 +6,8 @@
 api="${GITHUB_API:-https://api.github.com}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+trap 'rm -rf "$tmp"; trap - INT; kill -INT $$' INT
+trap 'rm -rf "$tmp"; trap - TERM; kill -TERM $$' TERM
 # Only out/ is merged into the feed; raw API pages stay in runs/.
 mkdir "$tmp/out" "$tmp/runs"
 

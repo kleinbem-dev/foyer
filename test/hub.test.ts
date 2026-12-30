@@ -142,6 +142,11 @@ describe('config: attention feed, type-to-search and the cached copy', () => {
 		assert.equal(off.attentionUrl, undefined);
 		assert.equal(off.typeToSearch, false);
 		assert.equal(parsePortalConfig({ attentionUrl: '//evil.example.test/feed' }).attentionUrl, undefined);
+
+		const multi = parsePortalConfig({
+			attentionUrls: ['/feed/attention.json', '/feed/envoi.json', 'javascript:alert(1)', '/feed/envoi.json']
+		});
+		assert.deepEqual(multi.attentionUrls, ['/feed/attention.json', '/feed/envoi.json']);
 	});
 
 	it('returns the raw body with a loaded config, and none with the default', async () => {

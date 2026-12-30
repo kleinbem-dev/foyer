@@ -1,5 +1,5 @@
 import { isSafePortalUrl } from '../config';
-import type { AttentionFeed, AttentionItem, AttentionSeverity, EndpointDetail, ServiceItem } from '../types';
+import type { AttentionFeed, AttentionItem, AttentionSeverity, EndpointDetail, PortalConfig, ServiceItem } from '../types';
 import { resolveDetail } from './gatus';
 
 const MAX_FEED_ITEMS = 50;
@@ -82,6 +82,69 @@ export async function fetchAttentionFeed(url: string, signal?: AbortSignal): Pro
 	} catch {
 		return null;
 	}
+}
+
+/** Deduplicated list of configured attention feed URLs (`attentionUrl` followed by `attentionUrls`). */
+export function resolveAttentionUrls(
+	config: Pick<PortalConfig, 'attentionUrl' | 'attentionUrls'>
+): string[] {
+	const seen = new Set<string>();
+	const urls: string[] = [];
+	for (const candidate of [config.attentionUrl, ...(config.attentionUrls ?? [])]) {
+		if (!candidate || seen.has(candidate)) continue;
+		seen.add(candidate);
+		urls.push(candidate);
+	}
+	return urls;
+}
+
+export interface MultiAttentionResult {
+	items: AttentionItem[];
+	/** Oldest `updatedAt` among feeds that reported one, so a fresh feed cannot hide a stale timer. */
+	updatedAt?: string;
+	anySucceeded: boolean;
+	anyFailed: boolean;
+}
+
+/** Fetches multiple attention feeds concurrently, deduplicating items by id and keeping the oldest feed timestamp. */
+export async function fetchAttentionFeeds(
+	urls: readonly string[],
+	signal?: AbortSignal
+): Promise<MultiAttentionResult> {
+	const results = await Promise.all(urls.map((url) => fetchAttentionFeed(url, signal)));
+	const seen = new Set<string>();
+	const items: AttentionItem[] = [];
+	let oldestTime = Number.POSITIVE_INFINITY;
+	let oldestUpdatedAt: string | undefined;
+	let anySucceeded = false;
+	let anyFailed = false;
+
+	for (const feed of results) {
+		if (!feed) {
+			anyFailed = true;
+			continue;
+		}
+		anySucceeded = true;
+		if (feed.updatedAt) {
+			const ts = Date.parse(feed.updatedAt);
+			if (Number.isFinite(ts) && ts < oldestTime) {
+				oldestTime = ts;
+				oldestUpdatedAt = feed.updatedAt;
+			}
+		}
+		for (const item of feed.items) {
+			if (seen.has(item.id)) continue;
+			seen.add(item.id);
+			items.push(item);
+		}
+	}
+
+	return {
+		items: sortAttention(items).slice(0, MAX_FEED_ITEMS),
+		updatedAt: oldestUpdatedAt,
+		anySucceeded,
+		anyFailed
+	};
 }
 
 /** One critical item per service whose latest probe failed. */

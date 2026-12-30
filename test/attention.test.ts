@@ -3,9 +3,11 @@ import { afterEach, describe, it } from 'node:test';
 import {
 	buildServiceAttention,
 	fetchAttentionFeed,
+	fetchAttentionFeeds,
 	isFeedOverdue,
 	parseAttentionFeed,
 	parseAttentionFeedTime,
+	resolveAttentionUrls,
 	sortAttention
 } from '#lib/data/attention';
 import type { AttentionItem, EndpointDetail, ServiceItem } from '#lib/types';
@@ -83,6 +85,68 @@ describe('fetchAttentionFeed', () => {
 			throw new TypeError('network');
 		}) as typeof fetch;
 		assert.equal(await fetchAttentionFeed('/attention.json'), null);
+	});
+});
+
+describe('fetchAttentionFeeds and resolveAttentionUrls', () => {
+	it('deduplicates attentionUrl and attentionUrls in order', () => {
+		assert.deepEqual(
+			resolveAttentionUrls({
+				attentionUrl: '/feed/attention.json',
+				attentionUrls: ['/feed/attention.json', '/feed/envoi.json']
+			}),
+			['/feed/attention.json', '/feed/envoi.json']
+		);
+		assert.deepEqual(resolveAttentionUrls({}), []);
+	});
+
+	it('merges items across feeds, keeps the oldest updatedAt, and reports partial failure', async () => {
+		globalThis.fetch = (async (input) => {
+			const url = String(input);
+			if (url === '/feed/a.json') {
+				return Response.json({
+					updatedAt: '2026-11-16T09:00:00Z',
+					items: [{ id: 'a1', title: 'From A', severity: 'info' }]
+				});
+			}
+			if (url === '/feed/b.json') {
+				return Response.json({
+					updatedAt: '2026-11-16T11:30:00Z',
+					items: [
+						{ id: 'a1', title: 'Duplicate' },
+						{ id: 'b1', title: 'From B', severity: 'warning' }
+					]
+				});
+			}
+			return new Response('', { status: 503 });
+		}) as typeof fetch;
+
+		const merged = await fetchAttentionFeeds(['/feed/a.json', '/feed/b.json', '/feed/down.json']);
+		assert.equal(merged.anySucceeded, true);
+		assert.equal(merged.anyFailed, true);
+		assert.equal(merged.updatedAt, '2026-11-16T09:00:00Z');
+		assert.deepEqual(
+			merged.items.map((i) => i.id),
+			['feed:b1', 'feed:a1']
+		);
+	});
+
+	it('sorts by severity across feeds before capping at 50 items', async () => {
+		const fiftyInfo = Array.from({ length: 50 }, (_, i) => ({
+			id: `info-${i}`,
+			title: `Info ${i}`,
+			severity: 'info'
+		}));
+		globalThis.fetch = (async (input) => {
+			if (String(input) === '/feed/a.json') return Response.json({ items: fiftyInfo });
+			return Response.json({
+				items: [{ id: 'urgent', title: 'Write PR', severity: 'warning' }]
+			});
+		}) as typeof fetch;
+
+		const merged = await fetchAttentionFeeds(['/feed/a.json', '/feed/b.json']);
+		assert.equal(merged.items.length, 50);
+		assert.equal(merged.items[0].id, 'feed:urgent');
 	});
 });
 

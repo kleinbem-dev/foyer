@@ -139,7 +139,7 @@ const LINK_KEYS = ['id', 'name', 'url', 'icon'];
 const CONFIG_KEYS = [
 	'title', 'badge', 'subtitle', 'welcomeTitle', 'welcomeSubtitle', 'hosts', 'services', 'categoryOrder',
 	'categoryIcons', 'gatusUrl', 'weather', 'searchUrlTemplate', 'footerLinks', 'links', 'attentionUrl',
-	'attentionMaxAgeMinutes', 'typeToSearch'
+	'attentionUrls', 'attentionMaxAgeMinutes', 'typeToSearch'
 ];
 
 function parseHosts(obj: Entry, report: Report): HostInfo[] {
@@ -278,6 +278,36 @@ function parseCategoryIcons(raw: unknown, report: Report): Record<string, string
 	return icons;
 }
 
+function parseAttentionUrls(obj: Entry, report: Report): string[] | undefined {
+	const raw = obj.attentionUrls;
+	if (raw === undefined || raw === null) return undefined;
+	if (!Array.isArray(raw)) {
+		report('attentionUrls', 'expected an array of strings');
+		return undefined;
+	}
+	const seen = new Set<string>();
+	const urls: string[] = [];
+	raw.forEach((item: unknown, index) => {
+		const path = `attentionUrls[${index}]`;
+		const candidate = asNonEmptyString(item);
+		if (!candidate) {
+			report(path, 'expected a non-empty string');
+			return;
+		}
+		if (!isSafePortalUrl(candidate)) {
+			report(path, URL_HINT);
+			return;
+		}
+		if (seen.has(candidate)) {
+			report(path, `duplicate of an earlier attention URL "${candidate}"`);
+			return;
+		}
+		seen.add(candidate);
+		urls.push(candidate);
+	});
+	return urls.length > 0 ? urls : undefined;
+}
+
 /**
  * Validates an untrusted JSON payload into a safe PortalConfig and deduplicates host/service IDs
  * so Svelte keyed each-blocks cannot throw on duplicate keys. Never throws: what it cannot use is
@@ -326,6 +356,7 @@ export function parsePortalConfig(raw: unknown, problems?: string[]): PortalConf
 		footerLinks: parseFooterLinks(raw, report) ?? DEFAULT_CONFIG.footerLinks,
 		links: parseLinks(raw, report),
 		attentionUrl: topUrl('attentionUrl'),
+		attentionUrls: parseAttentionUrls(raw, report),
 		attentionMaxAgeMinutes: maxAgeValid ? maxAge : undefined,
 		typeToSearch: typeToSearch === true
 	};

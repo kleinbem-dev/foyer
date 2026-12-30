@@ -127,8 +127,26 @@ describe('fetchAttentionFeeds and resolveAttentionUrls', () => {
 		assert.equal(merged.updatedAt, '2026-11-16T09:00:00Z');
 		assert.deepEqual(
 			merged.items.map((i) => i.id),
-			['feed:a1', 'feed:b1']
+			['feed:b1', 'feed:a1']
 		);
+	});
+
+	it('sorts by severity across feeds before capping at 50 items', async () => {
+		const fiftyInfo = Array.from({ length: 50 }, (_, i) => ({
+			id: `info-${i}`,
+			title: `Info ${i}`,
+			severity: 'info'
+		}));
+		globalThis.fetch = (async (input) => {
+			if (String(input) === '/feed/a.json') return Response.json({ items: fiftyInfo });
+			return Response.json({
+				items: [{ id: 'urgent', title: 'Write PR', severity: 'warning' }]
+			});
+		}) as typeof fetch;
+
+		const merged = await fetchAttentionFeeds(['/feed/a.json', '/feed/b.json']);
+		assert.equal(merged.items.length, 50);
+		assert.equal(merged.items[0].id, 'feed:urgent');
 	});
 });
 

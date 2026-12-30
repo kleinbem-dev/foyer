@@ -133,14 +133,18 @@ export async function fetchAttentionFeeds(
 			}
 		}
 		for (const item of feed.items) {
-			if (items.length >= MAX_FEED_ITEMS) break;
 			if (seen.has(item.id)) continue;
 			seen.add(item.id);
 			items.push(item);
 		}
 	}
 
-	return { items, updatedAt: oldestUpdatedAt, anySucceeded, anyFailed };
+	return {
+		items: sortAttention(items).slice(0, MAX_FEED_ITEMS),
+		updatedAt: oldestUpdatedAt,
+		anySucceeded,
+		anyFailed
+	};
 }
 
 /** One critical item per service whose latest probe failed. */

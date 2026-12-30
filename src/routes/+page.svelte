@@ -8,7 +8,9 @@
 	import HostBar from '#lib/components/HostBar.svelte';
 	import LayoutToggle from '#lib/components/LayoutToggle.svelte';
 	import { DEFAULT_CONFIG, loadPortalConfig, parseCachedConfig } from '#lib/config';
-	import { buildServiceAttention, fetchAttentionFeed, isFeedOverdue, sortAttention } from '#lib/data/attention';
+	import {
+		buildServiceAttention, fetchAttentionFeeds, isFeedOverdue, resolveAttentionUrls, sortAttention
+	} from '#lib/data/attention';
 	import { fetchGatusSnapshot } from '#lib/data/gatus';
 	import { startPolling } from '#lib/poll';
 	import {
@@ -129,7 +131,7 @@
 
 	// Primitives, so replacing the config with one that has the same URLs restarts nothing.
 	let gatusUrl = $derived(config.gatusUrl);
-	let attentionUrl = $derived(config.attentionUrl);
+	let attentionUrlsKey = $derived(resolveAttentionUrls(config).join('\n'));
 
 	$effect(() => {
 		const url = gatusUrl;
@@ -158,26 +160,27 @@
 	});
 
 	$effect(() => {
-		const url = attentionUrl;
+		const urls = attentionUrlsKey ? attentionUrlsKey.split('\n') : [];
 		feedItems = [];
 		feedUpdatedAt = undefined;
 		feedStale = false;
-		if (!url) {
+		if (urls.length === 0) {
 			return;
 		}
+		const intervalMs = urls.length > 1 ? 60_000 : 5 * 60_000;
 		return startPolling(
-			(signal) => fetchAttentionFeed(url, signal),
+			(signal) => fetchAttentionFeeds(urls, signal),
 			(next) => {
-				// An unreachable feed keeps the last items, marked stale.
-				if (next) {
+				// If every feed fails, keep the last known items marked stale.
+				if (next.anySucceeded) {
 					feedItems = next.items;
 					feedUpdatedAt = next.updatedAt;
-					feedStale = false;
+					feedStale = next.anyFailed;
 				} else {
 					feedStale = true;
 				}
 			},
-			5 * 60_000
+			intervalMs
 		);
 	});
 </script>

@@ -10,7 +10,7 @@ permissions: {}
 
 jobs:
   maintain:
-    uses: kleinbem/actions/.github/workflows/maintain-flake.yaml@d5aec5d8fbed30867e0b2c1d781992844240ee1e # v1.10.0
+    uses: kleinbem/actions/.github/workflows/maintain-flake.yaml@e6fb58d67f88231ccadea2062131172928107064 # v1.12.1
     secrets:
       app-id: ${{ secrets.APP_ID }}
       app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
